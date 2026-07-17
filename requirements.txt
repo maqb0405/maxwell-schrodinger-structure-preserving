@@ -1,0 +1,6 @@
+ngsolve==6.2.2403
+netgen-mesher==6.2.2403
+numpy==1.21.6
+matplotlib==3.5.3
+scipy==1.7.3
+scikit-image==0.19.3

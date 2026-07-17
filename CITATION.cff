@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the associated manuscript."
+type: software
+title: "High-order structure-preserving method for Maxwell-Schrodinger system in electromagnetic field-particle interaction"
+version: 1.0.0
+date-released: 2026-07-16
+license: MIT
+authors:
+  - family-names: Ma
+    given-names: Qibo
+  - family-names: Jiang
+    given-names: Xiaoyun
+  - family-names: Zhang
+    given-names: Hui
+  - family-names: Jia
+    given-names: Junqing

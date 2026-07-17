@@ -1,0 +1,12 @@
+Example 5.2: two-dimensional conservation test
+===============================================
+Omega = (0,1)^2, homogeneous Dirichlet for psi, A x n = 0
+Parameters: T=1.0, dt=0.025, N_T=40, order=1, k=2, N_S=24, elements=1346
+Requested snapshot times: [0.0, 0.25, 0.5, 0.75, 1.0]
+Initial mass: 1.999967511749e+00
+Initial energy: 3.085572916017e+01
+Max mass drift: 6.594724766273e-14
+Max energy drift: 1.911359959195e-12
+Max |lambda_1|: 1.764566869410e-02
+Max |lambda_2|: 1.322752240872e-03
+Elapsed seconds: 4502.66
