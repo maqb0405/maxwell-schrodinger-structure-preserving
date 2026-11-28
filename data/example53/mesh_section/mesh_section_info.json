@@ -1,0 +1,33 @@
+{
+  "source_mesh": "C:\\Users\\22249\\Desktop\\CPC-code\\example53_corrected_k1\\Numerical_Tests\\example53_corrected_k1_outputs\\mesh.vol",
+  "source_mesh_sha256": "ad850f5b15e792a0468a1791ba5065ab0795dc5c63bb7b85636bf4270bdfc866",
+  "elements_3d": 24433,
+  "vertices_3d": 4426,
+  "plane": "x3 = 0",
+  "domain_lower": [
+    -5.0,
+    -5.0,
+    -5.0
+  ],
+  "domain_upper": [
+    5.0,
+    5.0,
+    5.0
+  ],
+  "section_cells": 2762,
+  "section_triangles": 1932,
+  "section_quadrilaterals": 830,
+  "unique_section_edges": 4592,
+  "section_area": 100.00000000000004,
+  "expected_section_area": 100.0,
+  "edge_connectivity_check": "passed",
+  "zoom_bounds": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+  ],
+  "mesh_regenerated": false,
+  "pde_solved": false,
+  "note": "Exact planar intersections of saved tetrahedra; no new 2D triangulation."
+}

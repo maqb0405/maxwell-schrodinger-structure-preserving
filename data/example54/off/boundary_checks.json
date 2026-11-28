@@ -1,0 +1,13 @@
+{
+  "boundary_type": "homogeneous H1 and tangential HCurl; projected initial boundary dofs",
+  "state_boundary_dofs": {
+    "psi_re": 0.0,
+    "psi_im": 0.0,
+    "A": 0.0,
+    "E": 0.0
+  },
+  "h1_dofs": 10477,
+  "hcurl_dofs": 133738,
+  "h1_fixed": 2782,
+  "hcurl_fixed": 16680
+}

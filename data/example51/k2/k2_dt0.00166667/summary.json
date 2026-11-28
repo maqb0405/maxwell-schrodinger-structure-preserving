@@ -1,0 +1,19 @@
+{
+  "status": "completed",
+  "k": 2,
+  "dt": 0.0016666666666666668,
+  "T": 1.0,
+  "spatial_order": 1,
+  "completed_steps": 600,
+  "requested_steps": 600,
+  "final_time": 1.0,
+  "unknowns": 2130,
+  "free_unknowns": 1746,
+  "initial_mass": 0.9978680446710717,
+  "initial_energy": 3.6349664761016047,
+  "method_wall_seconds": 688.3671420000004,
+  "max_mass_defect": 8.940626017306386e-13,
+  "max_energy_defect": 3.304023721284466e-13,
+  "max_lambda1": 0.0,
+  "max_lambda2": 0.0
+}

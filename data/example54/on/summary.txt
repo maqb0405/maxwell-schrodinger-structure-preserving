@@ -1,0 +1,23 @@
+Example 5.4: corrected homogeneous-boundary computation
+status = completed
+reason = None
+completed_steps = 15
+requested_steps = 15
+final_time = 1.5
+session_wall_seconds = 14129.234200600069
+completed_method_seconds = 14108.395077600377
+completed_step_seconds = 14126.377436899813
+k = 1
+order = 1
+dt = 0.1
+elements = 53613
+enforce_invariants = True
+newton_stopping = residual and update <= 1e-10; same code as corrected Examples 5.2 and 5.3
+total_newton_iterations = 90
+initial_mass = 3.8892020139441015
+initial_energy = 1140.6031891273328
+max_mass_drift = 1.98507876802978e-11
+max_energy_drift = 3.560671757441014e-10
+max_abs_lambda1 = 0.002314826701943447
+max_abs_lambda2 = 0.0006736824056302928
+note = Direct constrained computation; no prediction. Method time includes equation construction, Newton iteration and field updates. Step time additionally includes invariants, boundary checks and scheduled density output. Both exclude initialization, checkpoint/CSV/summary writes and final step printing. Sums include completed steps across restarts. Session wall time is only this invocation. Failed attempts are logged but excluded from completed-step totals. OFF multiplier zeros are placeholders: multiplier unknowns and equations are removed.

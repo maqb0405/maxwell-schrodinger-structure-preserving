@@ -1,0 +1,72 @@
+"""Run the revised manuscript examples; archived data are never overwritten."""
+import argparse
+import importlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parent
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("example", choices=("51", "51-gauss", "52-fields", "52-long", "52-interval", "53", "54"))
+    parser.add_argument("--mode", choices=("on", "off", "both"), default="on", help="Multiplier mode for 5.3/5.4; 52-long always runs both")
+    parser.add_argument("--k", type=int, choices=(2, 3), help="Run only this temporal degree in 5.1")
+    parser.add_argument("--output", type=Path, help="New output directory (default: runs/<example>[_<mode>])")
+    parser.add_argument("--steps", type=int, help="Total target steps for 5.3/5.4, including completed steps")
+    parser.add_argument("--resume", action="store_true", help="Continue a 5.3/5.4 run in --output")
+    parser.add_argument("--smoke-test", action="store_true", help="Short validation, not manuscript data")
+    parser.add_argument("--analyze-only", action="store_true", help="Recompute 5.1 differences/rates from saved final fields")
+    args = parser.parse_args()
+    is3d = args.example in ("53", "54")
+    if args.k is not None and args.example != "51":
+        parser.error("--k applies only to 51")
+    if (args.steps is not None or args.resume or args.mode != "on") and not is3d:
+        parser.error("--steps, --resume and --mode apply to 53/54 only")
+    if args.analyze_only and args.example != "51":
+        parser.error("--analyze-only applies only to 51")
+    suffix = "_" + args.mode if is3d else ""
+    output = (args.output or ROOT / "runs" / (args.example + suffix + ("_smoke" if args.smoke_test else ""))).resolve()
+    for protected in (ROOT / "data", ROOT / "source", ROOT / "plotting", ROOT / "runners"):
+        if output == protected or protected in output.parents:
+            parser.error("Archived data and program directories are read-only")
+    if is3d and args.mode == "both":
+        for mode in ("on", "off"):
+            command = [sys.executable, "-B", str(Path(__file__).resolve()), args.example,
+                       "--mode", mode, "--output", str(output / mode)]
+            if args.steps is not None:
+                command += ["--steps", str(args.steps)]
+            if args.smoke_test:
+                command.append("--smoke-test")
+            if args.resume:
+                command.append("--resume")
+            subprocess.run(command, check=True)
+        return 0
+    if output.exists() and not (args.resume or args.analyze_only):
+        parser.error("Output already exists; use another --output" )
+    print("Example %s%s; output: %s%s" % (args.example, suffix, output,
+          " (SMOKE TEST)" if args.smoke_test else ""), flush=True)
+    if is3d:
+        code = ROOT / "source" / ("example" + args.example) / args.mode / "Numerical_Tests"
+        sys.path.insert(0, str(code))
+        case = importlib.import_module("run_example" + args.example)
+        runtime = importlib.import_module("example" + args.example + "_runtime")
+        options = ["--output", str(output)]
+        if args.steps is not None or args.smoke_test:
+            options += ["--steps", str(args.steps if args.steps is not None else 1)]
+        if args.smoke_test:
+            options.append("--smoke-test")
+        if args.resume:
+            options.append("--resume")
+        return runtime.run(case, options)
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ[name] = "1"
+    from runners.two_dimensional import run
+    return run(args, output)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

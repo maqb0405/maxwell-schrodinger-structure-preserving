@@ -1,0 +1,7 @@
+example,multipliers,T,max_mass_drift,max_energy_drift,predictor_iterations,main_iterations,total_newton_iterations,elapsed_seconds,timing
+5.2,off,100,0.002807249323437011,1.1550259415571418e-08,0,4215,4215,779.8355169999993,method including prediction; excludes diagnostics and output
+5.2,on,100,1.1205103511713332e-10,3.3901521589996264e-09,4208,3216,7424,1980.4377503000042,method including prediction; excludes diagnostics and output
+5.3,off,7.0,3.9822751252138744e-07,5.574429806642911e-12,0,105,105,5713.734735699836,step including diagnostics and field sampling
+5.3,on,7.0,6.7390537594747e-14,4.279354648417666e-13,0,348,348,27104.72187399969,step including diagnostics and field sampling
+5.4,off,1.5,0.002624221781727165,3.183231456205249e-11,0,60,60,5987.801864700159,step including diagnostics and field sampling
+5.4,on,1.5,1.98507876802978e-11,3.560671757441014e-10,0,90,90,14126.377436899813,step including diagnostics and field sampling

@@ -1,0 +1,5 @@
+{
+  "initial_semidiscrete_gauss_derivative_dual_h1": 0.05634798126633728,
+  "interpretation": "Instantaneous unforced spatially discrete evolution with zero multipliers. Nonzero local continuity defect already at t=0; no additional time run.",
+  "identical_initial_fields_all_steps": true
+}

@@ -1,10 +1,10 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite the associated manuscript."
+message: "Please cite the associated manuscript when using this software."
 type: software
 title: "High-order structure-preserving method for Maxwell-Schrodinger system in electromagnetic field-particle interaction"
-version: 1.0.0
-date-released: 2026-07-16
+version: 1.2.0
 license: MIT
+repository-code: "https://github.com/maqb0405/maxwell-schrodinger-structure-preserving"
 authors:
   - family-names: Ma
     given-names: Qibo

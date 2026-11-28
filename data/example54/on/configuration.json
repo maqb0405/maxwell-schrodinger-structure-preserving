@@ -1,0 +1,64 @@
+{
+  "settings": {
+    "dt": 0.1,
+    "k": 1,
+    "order": 1,
+    "final_time": 1.5,
+    "half_width": 5.0,
+    "shift": 2.0,
+    "kappa": 0.01,
+    "maxh": 0.5,
+    "sample_count": 26,
+    "snapshot_steps": [
+      0,
+      3,
+      7,
+      10,
+      15
+    ],
+    "elements": 53613,
+    "mesh_sha256": "2ad4250fba2dec35c3500e304f3fd4039cd6273aba6aa9aec4cd05e81d0ce759",
+    "smoke_test": false,
+    "boundary": "homogeneous H1 and tangential HCurl; projected initial boundary dofs",
+    "newton_tolerance": 1e-10,
+    "newton_limit": 60,
+    "bonus_intorder": 6,
+    "enforce_invariants": true,
+    "guess": "constant",
+    "predictor": false,
+    "newton_stopping": "residual_and_update_as_example52",
+    "energy_quadrature_order": 6,
+    "ngsolve_version": "6.2.2602-2-g9a0a30704",
+    "source_sha256": {
+      "run_example54.py": "99fecd878f4b704e0a7190e0c207d1b5ea346b7af4fadd68d76250f6b31dfa55",
+      "ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
+      "newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
+      "example54_runtime.py": "9f3a756e26008f3c15374abf076b293c9c5d2b6430bd1b67cb8a56200a73d5cc",
+      "ngsolve37_compat.py": "a692b4708bf7e59908afbbd4d72cf98f7d45bb28d07fd63922b915b8f7ba7ce6",
+      "run_settings.json": "3828735c2007ede1231bd0a1fdafc4fbf62875304511e06f8a88ae738839ab56",
+      "mesh_manifest.json": "2ad7f269025bff20cd41098a7fcc9456cc6fefeb37b34a7e3ac05d37a19acf5e",
+      "gauss_legendre.py": "27363e11eb97844c72d58185c1700c5106b4b34888387133f83fd55ca19188dc"
+    }
+  },
+  "environment": {
+    "python": "3.10.20 | packaged by Anaconda, Inc. | (main, Mar 11 2026, 17:42:35) [MSC v.1942 64 bit (AMD64)]",
+    "numpy": "2.2.6",
+    "ngsolve": "6.2.2602-2-g9a0a30704",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "pid": 109000,
+    "memory": {
+      "private_bytes": 1194561536,
+      "working_set_bytes": 117387264,
+      "peak_working_set_bytes": 118185984
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null
+    }
+  },
+  "target_steps": 15,
+  "unknowns": 288432,
+  "free_unknowns": 249508
+}

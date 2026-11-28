@@ -1,0 +1,16 @@
+{
+  "mesh_example54.vol": {
+    "elements": 53613,
+    "maxh": 0.5,
+    "sha256": "2ad4250fba2dec35c3500e304f3fd4039cd6273aba6aa9aec4cd05e81d0ce759",
+    "ngsolve_version": "6.2.2403",
+    "origin": "Generated once with the original cube recipe; shared byte-for-byte by both packages"
+  },
+  "mesh_smoke_test.vol": {
+    "elements": 123,
+    "maxh": 4.0,
+    "sha256": "704466f6d007aa2f32bfe3d681a515e19ced6508afb9963fb12ea644367911a5",
+    "ngsolve_version": "6.2.2403",
+    "origin": "Generated once with the original cube recipe; shared byte-for-byte by both packages"
+  }
+}

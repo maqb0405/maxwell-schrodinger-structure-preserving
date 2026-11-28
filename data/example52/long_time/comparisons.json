@@ -1,0 +1,14 @@
+[
+  {
+    "k": 2,
+    "dt": 0.1,
+    "repeat": 1,
+    "both_completed": true,
+    "method_wall_ratio_on_over_off": 2.539558287776736,
+    "method_cpu_ratio_on_over_off": 2.5362475743029314,
+    "note": "Initial-guess preparation (including prediction when selected) is included. Diagnostics, field output and initial setup are excluded.",
+    "error_psi": 0.11884686752468246,
+    "error_A": 0.11964667127640172,
+    "error_E": 0.09333126469161726
+  }
+]

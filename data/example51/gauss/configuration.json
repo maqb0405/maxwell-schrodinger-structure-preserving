@@ -1,0 +1,51 @@
+{
+  "settings": {
+    "problem": "unforced_sine_gauss_compatible",
+    "domain_length": 2.0,
+    "N_s": 4,
+    "maxh": 0.5,
+    "expected_elements": 34,
+    "spatial_order": 1,
+    "k": 2,
+    "T": 1.0,
+    "time_steps": [
+      0.01,
+      0.005,
+      0.0025,
+      0.00125
+    ],
+    "newton_tolerance": 1e-10,
+    "newton_limit": 60,
+    "threads": 1,
+    "enforce_invariants": true,
+    "source_terms": false,
+    "exact_solution": null,
+    "gauss_correction": "initial_only",
+    "diagnostic": "dual full-H1 norm on H1(order=1), homogeneous Dirichlet",
+    "source_sha256": {
+      "Numerical_Tests\\run_sine_gauss_self.py": "1b11b0ed4dad053a79e0496910fc527798b33eb6e69d2f36556c19f1b6bd3b71",
+      "Numerical_Tests\\run_sine_initial_self.py": "7ab2064875fda68e5c7fbdda276135e5a5f458b3ec16736a55d06bc05d460639",
+      "Numerical_Tests\\run_example51_self.py": "50f2f7eb7223600cf6360e853a21cc68ffd810725f586b2a3af39cc90d8b993d",
+      "Numerical_Tests\\ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
+      "Numerical_Tests\\newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
+      "Numerical_Tests\\revision_diagnostics.py": "dbae6676184e392937d0e254a034c71a39cab84f5cee1e2d60781149d51961f4",
+      "Numerical_Tests\\run_revision_tests.py": "c38d0acb890de99128e82ac0819a286b9d2f38e39d03558fe30ec9eb214a77bc",
+      "Numerical_Tests\\ngsolve37_compat.py": "7113e304a58c417cf835ff0e742084b41e2a98f2a9c4a39ab24f6e93049ea40d",
+      "Packages\\gauss_quadrature\\__init__.py": "526a5a1276d1c738b028660ac6ff597f517a6a48acff1b594cab18c91add02dd",
+      "Packages\\gauss_quadrature\\gauss_legendre.py": "27363e11eb97844c72d58185c1700c5106b4b34888387133f83fd55ca19188dc"
+    }
+  },
+  "elements": 34,
+  "vertices": 26,
+  "mesh_sha256": "545cad268d574f609155ba68a7de18a1e1ddee1abc9084852fb5c8ecb298c466",
+  "python": "3.7.9 (tags/v3.7.9:13c94747c7, Aug 17 2020, 18:58:18) [MSC v.1900 64 bit (AMD64)]",
+  "ngsolve": "6.2.2403",
+  "numpy": "1.21.6",
+  "manuscript_sha256": {
+    "C:\\Users\\22249\\Desktop\\CPC-code\\CPC-manuscript\\CPC-manuscript.pdf": "133ff04eb558b6c234331f691e58649511310df5711ae8f750654e99d3d94f9b",
+    "C:\\Users\\22249\\Desktop\\CPC-code\\CPC-manuscript\\CPC-manuscript.tex": "24520e89de7408adc1377795b9965cdadd4bdfb6aaa2a4d3226ea1fe1fe4c4e2",
+    "C:\\Users\\22249\\Desktop\\CPC-code\\CPC-manuscript-\u4fee\u6539\u7248\\CPC-manuscript.pdf": "9476f995beaf23df10b7fb3e7a453be6b25f0c1adc87f43b25493ea1a15b76b9",
+    "C:\\Users\\22249\\Desktop\\CPC-code\\CPC-manuscript-\u4fee\u6539\u7248\\CPC-manuscript.tex": "949e84cef05019a597d4b1e5858b296087a25b8ceca10e68d6c37bd0ec9b6832"
+  },
+  "note": "Initial and final fields saved; no intermediate field checkpoints. Gauss history is recorded at every time node. No manuscript edits."
+}

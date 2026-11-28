@@ -1,140 +1,62 @@
-# High-order structure-preserving method for the Maxwell-Schrodinger system
+# Maxwell-Schrodinger numerical examples
 
-This repository contains the Python programs and representative numerical data
-associated with the manuscript *High-order structure-preserving method for
-Maxwell-Schrodinger system in electromagnetic field-particle interaction*.
-The package reproduces the four numerical examples in Section 5, including the
-temporal convergence curves, field plots, invariant histories, and Lagrange
-multiplier histories.
+Version 1.2.0: programs and saved data for Examples 5.1-5.4 of the revised manuscript.
+Examples 5.1 and constrained 5.2 retain unconstrained prediction; 5.3 and 5.4 do not use prediction.
+Both Newton residual and correction tolerances are `1e-10`.
 
-## Package layout
+## Setup
 
-```text
-.
-|-- Numerical_Tests/
-|   |-- run_convergence_test_conservative.py
-|   |-- run_example52.py
-|   |-- run_example53.py
-|   |-- run_example54.py
-|   |-- plot_example*.py
-|   |-- example51_outputs/ ... example54_outputs/
-|   |-- ms_solver_conservative.py
-|   `-- ms_solver_conservative_periodic_fixed.py
-|-- Packages/
-|   |-- exact_sol/
-|   `-- gauss_quadrature/
-|-- requirements.txt
-|-- CITATION.cff
-`-- LICENSE
-```
+Use Python with Netgen/NGSolve. From this folder:
 
-The two files whose names begin with `ms_solver_` contain the common finite
-element and time-discretization routines. The periodic variant is used only by
-Example 5.3. The `Packages` directory contains the manufactured solution and
-the Gauss quadrature/interpolation routines shared by the drivers.
-
-## Recorded environment
-
-The recorded calculations were performed under 64-bit Windows with the
-following environment:
-
-- Intel Core i7-12700H processor and 16 GB memory
-- Python 3.7.9
-- NGSolve/Netgen 6.2.2403
-- NumPy 1.21.6
-- Matplotlib 3.5.3
-- SciPy 1.7.3
-
-The Example 5.4 isosurface post-processing additionally requires
-scikit-image. Version 0.19.3 is pinned in `requirements.txt` for compatibility
-with Python 3.7.
-
-Create an isolated environment and install the pinned dependencies:
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
+```sh
 python -m pip install -r requirements.txt
+python verify.py
 ```
 
-On Linux or macOS, activate the environment with
-`source .venv/bin/activate`. If a Windows Python 3.7 installation stores
-NGSolve under a different Python root, set `NGSOLVE_PYTHON_ROOT` before running
-the programs. Newer Python installations do not require this compatibility
-setting.
+Recorded environments: 5.1/5.2 used Python 3.7.9, NGSolve 6.2.2403 and NumPy 1.21.6;
+5.3/5.4 used Python 3.10.20, NGSolve 6.2.2602-2-g9a0a30704 and NumPy 2.2.6.
+Use these versions for close numerical reproduction; other versions can change round-off and iteration counts.
+The 2D runs used an i7-12700H/16 GB computer; the 3D runs used an i9-13900KF/64 GB computer.
 
-## Reproducing the numerical examples
+## Run
 
-Run all commands below from `Numerical_Tests`.
+| Example | Parameters | Command |
+|---|---|---|
+| 5.1 | Ns=8, 138 triangles, p=1, k=2/3, T=1; tau=1/N, N=100,150,200,300,400,600,800 | `python run.py 51` |
+| 5.2 fields | Ns=24, 1346 triangles, p=1, k=2, tau=0.025, T=1; multipliers on | `python run.py 52-fields` |
+| 5.2 interval curves | Same fine mesh and degrees; tau=0.025, T=0.5; multipliers on | `python run.py 52-interval` |
+| 5.2 long-time comparison | Ns=8, 138 triangles, p=1, k=2, tau=0.1, T=100; both modes | `python run.py 52-long` |
+| 5.3 | Saved periodic mesh, 24433 tetrahedra, p=k=1, tau=0.2, T=7 | `python run.py 53 --mode both` |
+| 5.4 | Saved boundary-constrained mesh, 53613 tetrahedra, p=k=1, tau=0.1, T=1.5 | `python run.py 54 --mode both` |
 
-| Manuscript example | Numerical driver | Output directory | Figure program(s) |
-| --- | --- | --- | --- |
-| 5.1 | `run_convergence_test_conservative.py` | `example51_outputs` | `plot_example51_convergence.py` |
-| 5.2 | `run_example52.py` | `example52_outputs` | `plot_example52.py` |
-| 5.3 | `run_example53.py` | `example53_outputs` | `plot_example53_wavefunction.py`, `plot_example53_mass_energy.py`, `plot_example53_lambda.py` |
-| 5.4 | `run_example54.py` | `example54_outputs` | `plot_example54_isosurface.py`, `plot_example54_mass_energy.py`, `plot_example54_lambda.py` |
+New results go to `runs/`; existing results are not overwritten. Use `--output` for another directory,
+`--k 2` or `--k 3` for one 5.1 degree, and `--mode on` or `--mode off` for one 3D case.
+`--smoke-test` performs a short check, not a manuscript calculation.
+The optional initial Gauss-constraint check is `python run.py 51-gauss`.
 
-For example:
-
-```bash
-cd Numerical_Tests
-python run_convergence_test_conservative.py
-python plot_example51_convergence.py
+```sh
+python run.py 53 --mode on --steps 5 --output runs/53_on
+python run.py 53 --mode on --resume --steps 35 --output runs/53_on
+python run.py 51 --analyze-only --output runs/51_check
 ```
 
-The field calculations for Examples 5.2-5.4 are started with:
+`--steps` is the total target, including completed steps. Resume is supported for 5.3/5.4.
+The 5.1 tables use `err(tau)=||w_tau(T)-w_(tau/2)(T)||_L2` and
+`rate(tau)=log2(err(tau)/err(tau/2))`, with rows at 1/100, 1/150 and 1/200.
 
-```bash
-python run_example52.py
-python run_example53.py
-python run_example54.py
+## Figures and Data
+
+```sh
+python plot.py all
 ```
 
-Each driver writes into its own `example5*_outputs` directory. Existing files
-with the same names are replaced. The supplied output directories contain the
-representative histories and sampled fields used by the plotting programs, so
-all post-processing can be checked without repeating the long three-dimensional
-calculations:
+This reads `data/` and writes `figures/`, without NGSolve or time integration.
+Use `51`, `52`, `53` or `54` instead of `all` for one example; only NumPy, SciPy,
+Matplotlib and scikit-image are needed for plotting. The manuscript figure styles are retained.
 
-```bash
-python plot_example52.py
-python plot_example53_wavefunction.py
-python plot_example53_mass_energy.py
-python plot_example53_lambda.py
-python plot_example54_isosurface.py
-python plot_example54_mass_energy.py
-python plot_example54_lambda.py
-```
-
-## Recorded computational cost
-
-The elapsed times below cover the complete time-integration loop, including
-nonlinear assembly and solution, invariant evaluation, and scheduled field
-sampling. Mesh construction and final figure generation are excluded.
-
-| Example | Mesh elements | Time intervals | Elapsed time (s) | Time per interval (s) |
-| --- | ---: | ---: | ---: | ---: |
-| 5.2 | 1,346 | 40 | 4,502.66 | 112.57 |
-| 5.3 | 24,433 | 35 | 25,910.08 | 740.29 |
-| 5.4 | 53,613 | 15 | 22,462.71 | 1,497.51 |
-
-These values describe the present single-process research programs. They are
-not intended as optimized timing or scalability results. The three-dimensional
-examples use repeated sparse direct factorizations and can require several
-hours on the recorded hardware.
-
-## Output data
-
-- `convergence_errors.csv` stores the final errors for Example 5.1.
-- `mass_energy_history.csv` stores time, mass, and total energy.
-- `lambda_history.csv` stores the two Lagrange multipliers.
-- The slice and snapshot CSV files store sampled three-dimensional fields for
-  regenerating the Example 5.3 and 5.4 figures.
-- Each evolution example includes a text summary of parameters, conservation
-  defects, and recorded elapsed time.
-
-## Citation and license
-
-Citation metadata are provided in `CITATION.cff`. The source code and supplied
-data are distributed under the MIT License; see `LICENSE`.
+`data/` includes CSV histories, parameters, meshes, final fields/checkpoints, the 5.2 time polynomials,
+and the 3D mesh geometry. `data/tables/` contains the convergence and multiplier-comparison tables.
+The 5.2 comparison counts and times include prediction; the 3D step times include diagnostics and
+field sampling. Compare times only within a pair on the same computer.
+`manifest.json` checks file integrity; `copy_provenance.json` identifies copied source data.
+Historical paths inside saved metadata are not required to run this package.

@@ -1,0 +1,17 @@
+{
+  "version": "1.2.0",
+  "manuscript_sha256": "ff7c84d3584561f82c5ce20489f628d5873ebf0b05b5493cb9940cfc6bba93a4",
+  "date_prepared": "2026-11-14",
+  "prediction": {
+    "example51": true,
+    "example52_constrained": true,
+    "example53": false,
+    "example54": false
+  },
+  "data_notes": {
+    "example51": "Seven saved resolutions; halving triples (100,200,400), (150,300,600), (200,400,800).",
+    "example52": "T=1 fields; T=100 independent comparison; Ns=24 full time polynomials on [0,0.5].",
+    "example53": "Corrected k=1 periodic on/off runs on the saved 24433-tetrahedron mesh.",
+    "example54": "Corrected k=1 on/off runs on the saved 53613-tetrahedron mesh."
+  }
+}

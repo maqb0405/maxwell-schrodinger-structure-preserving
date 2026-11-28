@@ -1,0 +1,23 @@
+{
+  "status": "completed",
+  "reason": null,
+  "completed_steps": 35,
+  "requested_steps": 35,
+  "final_time": 7.0,
+  "session_wall_seconds": 23328.92428929999,
+  "completed_method_seconds": 26970.36242750031,
+  "completed_step_seconds": 27104.72187399969,
+  "k": 1,
+  "order": 1,
+  "dt": 0.2,
+  "elements": 24433,
+  "newton_stopping": "residual and update <= 1e-10; same Newton code as corrected Example 5.2",
+  "total_newton_iterations": 348,
+  "max_mass_drift": 6.7390537594747e-14,
+  "max_energy_drift": 4.279354648417666e-13,
+  "max_energy_drift_q6": 1.2851186781404067e-10,
+  "max_energy_drift_q12": 2.411626454090765e-12,
+  "max_abs_lambda1": 3.288487091455507e-06,
+  "max_abs_lambda2": 6.871872639982191e-06,
+  "note": "Direct constrained computation; no unconstrained prediction. Newton uses the same residual-and-update criterion as corrected Example 5.2. A failed line search does not take an untested full step. Step time includes field diagnostics and scheduled sampling, but excludes checkpoint/summary writes and final step printing. Incomplete attempts are only in events.jsonl. Energy uses quadrature order 8, matching the assembled potential term. q6 retains the old diagnostic; q12 is a higher-order integration check. Quadrature differences do not measure time-stepping error alone."
+}

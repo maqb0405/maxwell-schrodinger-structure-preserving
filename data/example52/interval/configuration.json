@@ -1,0 +1,145 @@
+{
+  "original_source": "C:\\Users\\22249\\Desktop\\CPC-code\\togo\\Numerical_Tests\\revision_outputs\\example52_Ns24_T1_corrected_20261025",
+  "original_configuration": {
+    "options": {
+      "case": "52",
+      "study": "compare",
+      "mesh": "manuscript",
+      "maxh": null,
+      "order": 1,
+      "k": [
+        2
+      ],
+      "T": 1.0,
+      "dt": [
+        0.025
+      ],
+      "tol": 1e-10,
+      "maxiter": 100,
+      "guess": "unconstrained",
+      "bonus_intorder": null,
+      "samples": 5,
+      "diagnostic_order": null,
+      "skip_gauss": true,
+      "repeats": 1,
+      "reference_refinement": 4,
+      "reference_dt": null,
+      "reference_check": false,
+      "threads": 1,
+      "snapshot_times": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "snapshot_points": 141,
+      "no_snapshots": false,
+      "output": "C:\\Users\\22249\\Desktop\\CPC-code\\togo\\Numerical_Tests\\revision_outputs\\example52_Ns24_T1_corrected_20261025",
+      "paper_example": "52"
+    },
+    "branches": [
+      "on"
+    ],
+    "mesh": {
+      "maxh": 0.041666666666666664,
+      "local_levels": [],
+      "elements": 1346,
+      "default_k": 2,
+      "physical_data": "Unchanged functions imported from run_example52.py",
+      "mesh_profile": "manuscript"
+    },
+    "mesh_wall_seconds": 0.5336901,
+    "python": "3.7.9 (tags/v3.7.9:13c94747c7, Aug 17 2020, 18:58:18) [MSC v.1900 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.26100-SP0",
+    "ngsolve": "6.2.2403",
+    "numpy": "1.21.6",
+    "source_sha256": {
+      "Numerical_Tests/ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
+      "Numerical_Tests/ms_solver_conservative_periodic_fixed.py": "d9c58aa6d253f2437f208c8b2678435be5394c80297eb596aa7890d300a16d29",
+      "Numerical_Tests/newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
+      "Numerical_Tests/ngsolve37_compat.py": "7113e304a58c417cf835ff0e742084b41e2a98f2a9c4a39ab24f6e93049ea40d",
+      "Numerical_Tests/periodic_local_refined_mesh_helper.py": "a8d92a7ee4fe8f6199d9fa570b569c47a6cf2273a609c1f340afdb2c93bbfd20",
+      "Numerical_Tests/plot_example51_convergence.py": "36560714bd18d66265366b0be715ff80e0ad333baadc0a7e73acf56dc4c44671",
+      "Numerical_Tests/plot_example51_self.py": "ff63369c580e215db6cbb9c9564d35778fed76edbfe22959920a96350906c334",
+      "Numerical_Tests/plot_example52.py": "3bcf4a751c74d13dcd4e96a2bc00389afb6c35da47fab1f348ba5bdeb1553fbe",
+      "Numerical_Tests/plot_example53_lambda.py": "07da2e28e31e2b1ad5cd6c070c404218508788210d5881d4b54865503353f5bf",
+      "Numerical_Tests/plot_example53_mass_energy.py": "082d52dc4934870aa8ca076a875719a45e6e447ec26ad52813900029882a8e95",
+      "Numerical_Tests/plot_example53_wavefunction.py": "4651d80446322de65094dd986f34a803d5bf628a1b965ba9d2963b71d7ebda67",
+      "Numerical_Tests/plot_example54_isosurface.py": "b87be86638da4434ff98f4cf98e107d5cfffcd0b64a8f1fc13b5c30d7d6c1fa6",
+      "Numerical_Tests/plot_example54_lambda.py": "45934b6373537fc3de1dc91220d28ab5e5c156609a08ed5d150077b19d40a355",
+      "Numerical_Tests/plot_example54_mass_energy.py": "cba2d81b0010ba89698ec6e57db6ef6d4e9a46036f83e1933ef656da376a3013",
+      "Numerical_Tests/revision_diagnostics.py": "dbae6676184e392937d0e254a034c71a39cab84f5cee1e2d60781149d51961f4",
+      "Numerical_Tests/run_convergence_test_conservative.py": "6e0b8db1de440eec7ba69d70c14185ad7476222efb81d928673fc512f9dbe558",
+      "Numerical_Tests/run_example51.py": "1b5da70df3fbb8012b685b9f770b089fcfddbe2f6c1a5b013d30f42c4ff81f61",
+      "Numerical_Tests/run_example51_self.py": "50f2f7eb7223600cf6360e853a21cc68ffd810725f586b2a3af39cc90d8b993d",
+      "Numerical_Tests/run_example51_self_parallel.py": "7d147e55f0b3f0d06664f981f9a3cd382c0831a258359c29c66d247801c13cd5",
+      "Numerical_Tests/run_example52.py": "b8fe200a55818608689da5003ce1ef3ba9b739315b75a02032273d7d1ccdba00",
+      "Numerical_Tests/run_example52_fields.py": "4f66d78feab7ebca80b5faf5127a886a0d030f8211f738d1358d3668d74626b8",
+      "Numerical_Tests/run_example53.py": "71be6c12014e4eae31f2b32e33021959780acac6cb1a73e2482b0c53557cb383",
+      "Numerical_Tests/run_example54.py": "34d1b52a6b538476810bb72a7b4667becfac4164537c088078817acdbc03231b",
+      "Numerical_Tests/run_revision_tests.py": "c38d0acb890de99128e82ac0819a286b9d2f38e39d03558fe30ec9eb214a77bc",
+      "Numerical_Tests/run_sine_gauss_self.py": "1b11b0ed4dad053a79e0496910fc527798b33eb6e69d2f36556c19f1b6bd3b71",
+      "Numerical_Tests/run_sine_initial_self.py": "7ab2064875fda68e5c7fbdda276135e5a5f458b3ec16736a55d06bc05d460639",
+      "Numerical_Tests/summarize_revision_tests.py": "b233e8a3cc5bd930f50c1202a93d56ef78664a1d02cd14cfa8f501a41741c600",
+      "Packages/exact_sol/__init__.py": "e257501c121c21a3c5bf5e528023b46f612269adff921afc00b1dc0f9b72f3eb",
+      "Packages/exact_sol/exact_sol.py": "5c604b39c41612ac7648308fd0903a3c7d3f269d658836c69128e699d27e3cc3",
+      "Packages/gauss_quadrature/__init__.py": "526a5a1276d1c738b028660ac6ff597f517a6a48acff1b594cab18c91add02dd",
+      "Packages/gauss_quadrature/gauss_legendre.py": "27363e11eb97844c72d58185c1700c5106b4b34888387133f83fd55ca19188dc"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "note": "Constrained field calculation only. The unconstrained calculation is used only to prepare each initial guess; its time is included in method time."
+  },
+  "replay_options": {
+    "case": "52",
+    "study": "compare",
+    "mesh": "manuscript",
+    "maxh": null,
+    "order": 1,
+    "k": [
+      2
+    ],
+    "T": 0.5,
+    "dt": [
+      0.025
+    ],
+    "tol": 1e-10,
+    "maxiter": 100,
+    "guess": "unconstrained",
+    "bonus_intorder": null,
+    "samples": 5,
+    "diagnostic_order": null,
+    "skip_gauss": true,
+    "repeats": 1,
+    "reference_refinement": 4,
+    "reference_dt": null,
+    "reference_check": false,
+    "threads": 1,
+    "snapshot_times": null,
+    "snapshot_points": 141,
+    "no_snapshots": true,
+    "output": "C:\\Users\\22249\\Desktop\\CPC-code\\togo\\Numerical_Tests\\revision_outputs\\example52_Ns24_T1_corrected_20261025",
+    "paper_example": "52"
+  },
+  "source_sha256": {
+    "Numerical_Tests/run_example52.py": "b8fe200a55818608689da5003ce1ef3ba9b739315b75a02032273d7d1ccdba00",
+    "Numerical_Tests/ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
+    "Numerical_Tests/newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
+    "Numerical_Tests/run_revision_tests.py": "c38d0acb890de99128e82ac0819a286b9d2f38e39d03558fe30ec9eb214a77bc",
+    "Numerical_Tests/revision_diagnostics.py": "dbae6676184e392937d0e254a034c71a39cab84f5cee1e2d60781149d51961f4",
+    "Numerical_Tests/ngsolve37_compat.py": "7113e304a58c417cf835ff0e742084b41e2a98f2a9c4a39ab24f6e93049ea40d",
+    "Packages/gauss_quadrature/gauss_legendre.py": "27363e11eb97844c72d58185c1700c5106b4b34888387133f83fd55ca19188dc"
+  },
+  "mesh_sha256": "84e1f92d120a394f57010583d6595b46680145e1d4a8e097ae24c3f581956ce8",
+  "coefficient_export_sha256": "35c0266f7e9036fe4d2f55a6b1837f640ea3142b05e03bc8447db56222a25d69",
+  "changes": [
+    "Final time 1 -> 0.5",
+    "Read-only export of all 20 time polynomials",
+    "No new spatial snapshot files"
+  ],
+  "points_per_interval": 201
+}

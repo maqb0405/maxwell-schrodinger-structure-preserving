@@ -1,0 +1,98 @@
+{
+  "all_steps_converged": true,
+  "steps": 40,
+  "node_records": 41,
+  "internal_records": 120,
+  "final_time": 1.0,
+  "snapshot_times": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "snapshot_ranges": [
+    {
+      "density": [
+        0.0,
+        8.00865448101892
+      ],
+      "A_magnitude": [
+        0.0,
+        2.5030289538180033
+      ],
+      "E_magnitude": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "density": [
+        0.0,
+        8.403408593216332
+      ],
+      "A_magnitude": [
+        0.0,
+        2.190608592576111
+      ],
+      "E_magnitude": [
+        0.0,
+        3.662664157821885
+      ]
+    },
+    {
+      "density": [
+        0.0,
+        9.067592570111913
+      ],
+      "A_magnitude": [
+        0.0,
+        1.2591254426721437
+      ],
+      "E_magnitude": [
+        0.0,
+        7.803276523921738
+      ]
+    },
+    {
+      "density": [
+        0.0,
+        10.465670415452514
+      ],
+      "A_magnitude": [
+        0.0,
+        2.1860262346078385
+      ],
+      "E_magnitude": [
+        0.0,
+        3.551636737793198
+      ]
+    },
+    {
+      "density": [
+        0.0,
+        7.454056645460455
+      ],
+      "A_magnitude": [
+        0.0,
+        2.491622922991036
+      ],
+      "E_magnitude": [
+        0.0,
+        1.027272160219304
+      ]
+    }
+  ],
+  "max_node_mass_defect": 2.8981261834815086e-12,
+  "max_node_energy_defect": 9.281109214498429e-11,
+  "max_internal_mass_defect": 0.0008680593602754527,
+  "max_internal_energy_defect": 0.06206342815182708,
+  "max_absolute_lambda1": 0.00047747051802946754,
+  "max_absolute_lambda2": 3.485129927716533e-05,
+  "max_final_residual": 7.930757482255585e-12,
+  "method_wall_seconds": 666.2893231000004,
+  "diagnostic_wall_seconds": 6.820842099999649,
+  "field_output_wall_seconds": 5.222345999999953,
+  "max_energy_quadrature_gap": 2.6645352591003757e-13,
+  "note": "Drifts are absolute differences from initial discrete invariants. Internal values are evaluated at three interior fractions per step. Multiplier lines connect recorded interval values, without smoothing."
+}

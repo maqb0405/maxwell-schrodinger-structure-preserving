@@ -1,0 +1,131 @@
+{
+  "parameters": {
+    "case": "52",
+    "study": "compare",
+    "mesh": "pilot",
+    "maxh": 0.125,
+    "order": 1,
+    "k": [
+      2
+    ],
+    "T": 100.0,
+    "dt": [
+      0.1
+    ],
+    "tol": 1e-10,
+    "maxiter": 60,
+    "guess": "unconstrained",
+    "bonus_intorder": null,
+    "samples": 3,
+    "diagnostic_order": 12,
+    "skip_gauss": true,
+    "repeats": 1,
+    "reference_refinement": 4,
+    "reference_dt": null,
+    "reference_check": false,
+    "threads": 1,
+    "snapshot_times": null,
+    "snapshot_points": 41,
+    "no_snapshots": true,
+    "output": "togo/Numerical_Tests/revision_outputs/example52_onoff_Ns8_T100_dt01_k2_20261024",
+    "paper_example": "52"
+  },
+  "mesh_elements": 138,
+  "mesh_vertices": 86,
+  "initial_mass": 1.9957360893421432,
+  "initial_energy": 31.200678593344968,
+  "comparison": [
+    {
+      "multipliers": "off",
+      "T": 100,
+      "steps": 1000,
+      "max_mass_drift": 0.002807249323437011,
+      "max_energy_drift": 1.1550259415571418e-08,
+      "max_relative_mass_drift": 0.0014066235202282523,
+      "max_relative_energy_drift": 3.7019257068450624e-10,
+      "time_of_max_mass_drift": 57.400000000000006,
+      "time_of_max_energy_drift": 100.0,
+      "method_wall_seconds": 779.8355169999993,
+      "method_cpu_seconds": 764.921875,
+      "max_abs_lambda1": null,
+      "max_abs_lambda2": null
+    },
+    {
+      "multipliers": "on",
+      "T": 100,
+      "steps": 1000,
+      "max_mass_drift": 1.1205103511713332e-10,
+      "max_energy_drift": 3.3901521589996264e-09,
+      "max_relative_mass_drift": 5.614521665240259e-11,
+      "max_relative_energy_drift": 1.08656359792211e-10,
+      "time_of_max_mass_drift": 100.0,
+      "time_of_max_energy_drift": 100.0,
+      "method_wall_seconds": 1980.4377503000042,
+      "method_cpu_seconds": 1940.03125,
+      "max_abs_lambda1": 0.06429903173290547,
+      "max_abs_lambda2": 0.005213013094533395
+    }
+  ],
+  "multipliers": [
+    {
+      "name": "lambda1",
+      "minimum": -0.06425251178493087,
+      "maximum": 0.06429903173290547,
+      "max_absolute": 0.06429903173290547,
+      "peak_interval_start": 36.800000000000004,
+      "peak_interval_end": 36.9,
+      "zero_steps": 0,
+      "recorded_steps": 1000
+    },
+    {
+      "name": "lambda2",
+      "minimum": -0.005213013094533395,
+      "maximum": 0.005096479075955008,
+      "max_absolute": 0.005213013094533395,
+      "peak_interval_start": 36.800000000000004,
+      "peak_interval_end": 36.9,
+      "zero_steps": 0,
+      "recorded_steps": 1000
+    }
+  ],
+  "timing": {
+    "k": 2,
+    "dt": 0.1,
+    "repeat": 1,
+    "both_completed": true,
+    "method_wall_ratio_on_over_off": 2.539558287776736,
+    "method_cpu_ratio_on_over_off": 2.5362475743029314,
+    "note": "Initial-guess preparation (including prediction when selected) is included. Diagnostics, field output and initial setup are excluded.",
+    "error_psi": 0.11884686752468246,
+    "error_A": 0.11964667127640172,
+    "error_E": 0.09333126469161726
+  },
+  "audit": [
+    {
+      "multipliers": "off",
+      "max_residual": 9.99182109199095e-11,
+      "median_residual": 1.2315999418903875e-11,
+      "mean_main_iterations": 4.215,
+      "mean_predictor_iterations": 0.0,
+      "max_step_norm": 9.994462150053037e-11,
+      "final_mass_check": -2.220446049250313e-16,
+      "final_energy_check": -3.552713678800501e-15,
+      "max_energy_quadrature_gap": 2.7355895326763857e-13
+    },
+    {
+      "multipliers": "on",
+      "max_residual": 1.7243146645501303e-11,
+      "median_residual": 7.590165415268942e-14,
+      "mean_main_iterations": 3.216,
+      "mean_predictor_iterations": 4.208,
+      "max_step_norm": 0.0,
+      "final_mass_check": 2.220446049250313e-16,
+      "final_energy_check": 0.0,
+      "max_energy_quadrature_gap": 2.877698079828406e-13
+    }
+  ],
+  "drift_definition": "Maximum absolute difference from the initial discrete invariant at time nodes, including t=0 and t=100.",
+  "multiplier_definition": "Two scalar constants on each interval (start_time,end_time]; there is no separate physical multiplier datum at t=0. The off branch has no multiplier unknowns.",
+  "timing_definition": "One serial run per branch, one thread. Method time includes the unconstrained prediction in the on branch; diagnostics, file output and initialization excluded.",
+  "plotting": "All 1001 time nodes and all 1000 computed multiplier pairs are retained. No smoothing or downsampling. Exact zero drifts are omitted from logarithmic axes, retained in CSV."
+}

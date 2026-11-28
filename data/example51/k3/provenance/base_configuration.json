@@ -1,0 +1,44 @@
+{
+  "settings": {
+    "problem": "unforced_sine_initial_data",
+    "domain_length": 2.0,
+    "N_s": 8.0,
+    "maxh": 0.25,
+    "T": 1.0,
+    "k": 3,
+    "spatial_order": 1,
+    "time_steps": [
+      0.01,
+      0.005,
+      0.0025,
+      0.00125
+    ],
+    "newton_tolerance": 1e-10,
+    "newton_limit": 60,
+    "threads": 1,
+    "enforce_invariants": true,
+    "source_terms": false,
+    "exact_solution": null,
+    "initial_guess": "unconstrained_prediction_then_constrained_solve",
+    "source_sha256": {
+      "Numerical_Tests\\run_sine_initial_self.py": "7ab2064875fda68e5c7fbdda276135e5a5f458b3ec16736a55d06bc05d460639",
+      "Numerical_Tests\\run_example51_self.py": "50f2f7eb7223600cf6360e853a21cc68ffd810725f586b2a3af39cc90d8b993d",
+      "Numerical_Tests\\ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
+      "Numerical_Tests\\newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
+      "Numerical_Tests\\revision_diagnostics.py": "dbae6676184e392937d0e254a034c71a39cab84f5cee1e2d60781149d51961f4",
+      "Numerical_Tests\\run_revision_tests.py": "c38d0acb890de99128e82ac0819a286b9d2f38e39d03558fe30ec9eb214a77bc",
+      "Numerical_Tests\\ngsolve37_compat.py": "7113e304a58c417cf835ff0e742084b41e2a98f2a9c4a39ab24f6e93049ea40d",
+      "Packages\\gauss_quadrature\\__init__.py": "526a5a1276d1c738b028660ac6ff597f517a6a48acff1b594cab18c91add02dd",
+      "Packages\\gauss_quadrature\\gauss_legendre.py": "27363e11eb97844c72d58185c1700c5106b4b34888387133f83fd55ca19188dc"
+    }
+  },
+  "elements": 138,
+  "vertices": 86,
+  "mesh_sha256": "2c672cb9eed3aef1f15df313372a2469af3258f47084344c89ab1cc5fe14d3dd",
+  "python": "3.7.9 (tags/v3.7.9:13c94747c7, Aug 17 2020, 18:58:18) [MSC v.1900 64 bit (AMD64)]",
+  "ngsolve": "6.2.2403",
+  "numpy": "1.21.6",
+  "save_final_only": true,
+  "initial_data": "psi=sin(pi*x/2)*sin(pi*y/2); A=(cos(pi*x/3)*sin(pi*y/2), sin(pi*x/2)*cos(pi*y/3)); E=0; V=0",
+  "interpretation": "Initial profiles only; no e^(-it/2) or cos(pi*t) evolution is imposed."
+}
