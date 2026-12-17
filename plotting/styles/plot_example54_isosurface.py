@@ -1,7 +1,6 @@
 """Plot the |psi|=0.10 isosurfaces for Example 5.4."""
 
 import csv
-import os
 
 import matplotlib
 import numpy as np
@@ -13,9 +12,6 @@ from scipy.ndimage import gaussian_filter
 from skimage.measure import marching_cubes
 
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(ROOT, "example54_outputs")
-OUT_PATH = os.path.join(DATA_DIR, "example54_isosurfaces.png")
 ISO_LEVEL = 0.10
 SIGMA = 1.0
 L = 5.0
@@ -90,12 +86,12 @@ def style_axis(ax):
     ax.grid(True, color="#d8d8d8", linewidth=0.5, alpha=0.75)
 
 
-def main():
+def plot(directory, output):
     plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm"})
     fig = plt.figure(figsize=(10.4, 10.2), facecolor="white")
 
     for idx, ((tlabel, filename), color) in enumerate(zip(SNAPSHOTS, PANEL_COLORS)):
-        xs, ys, zs, psi_abs = load_grid(os.path.join(DATA_DIR, filename))
+        xs, ys, zs, psi_abs = load_grid(directory / filename)
         dx = float(xs[1] - xs[0])
         dy = float(ys[1] - ys[0])
         dz = float(zs[1] - zs[0])
@@ -129,10 +125,6 @@ def main():
         )
 
     fig.subplots_adjust(left=0.04, right=0.98, bottom=0.05, top=0.98, wspace=0.10, hspace=0.20)
-    fig.savefig(OUT_PATH, dpi=260, bbox_inches="tight", facecolor="white")
+    fig.savefig(output, dpi=260, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print(OUT_PATH)
-
-
-if __name__ == "__main__":
-    main()
+    print(output)

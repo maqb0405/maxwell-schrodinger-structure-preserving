@@ -3,7 +3,6 @@
 import csv
 import hashlib
 import json
-from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -11,19 +10,13 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FormatStrFormatter, ScalarFormatter
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data/example52/interval"
-HERE = ROOT / "figures/example52"
-
-
-def main():
-    HERE.mkdir(parents=True, exist_ok=True)
-    source = SOURCE / "mass_energy_0_0p5.csv"
+def main(directory, output):
+    source = directory / "mass_energy_0_0p5.csv"
     source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
     with source.open(encoding="utf-8", newline="") as stream:
         records = [{key: float(value) for key, value in row.items()}
                    for row in csv.DictReader(stream)]
-    with (SOURCE / "verification.json").open(encoding="utf-8") as stream:
+    with (directory / "verification.json").open(encoding="utf-8") as stream:
         verified = json.load(stream)
     assert verified["parameters"]["Ns"] == 24 and verified["parameters"]["dt"] == 0.025
     times = np.array([row["time"] for row in records])
@@ -60,12 +53,6 @@ def main():
         ax.grid(True, color="#d0d0d0", linewidth=0.65, alpha=0.65)
         ax.legend(loc="upper left", fontsize=11)
     fig.tight_layout()
-    for extension in ("png", "pdf"):
-        fig.savefig(str(HERE / ("mass_energy_0_0p5." + extension)), dpi=220, bbox_inches="tight")
+    fig.savefig(output / "example52_interval.png", dpi=220, bbox_inches="tight")
     plt.close(fig)
     assert source_hash == hashlib.sha256(source.read_bytes()).hexdigest()
-    print("Saved mass_energy_0_0p5.png and .pdf from 4001 stored values.")
-
-
-if __name__ == "__main__":
-    main()

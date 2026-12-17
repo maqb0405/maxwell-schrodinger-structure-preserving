@@ -1,4 +1,4 @@
-"""Corrected Example 5.4; the ON/OFF packages differ only in run_settings.json."""
+"""Example 5.4: unconstrained comparison on the same mesh and time grid."""
 
 import csv
 import json

@@ -1,6 +1,5 @@
 """Plot the saved Example 5.3 section and tetrahedral mesh without a PDE solve."""
 
-import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -15,15 +14,13 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data/example53/on/mesh.vol"
 SECTION = ROOT / "data/example53/mesh_section"
-DEFAULT_OUTPUT = ROOT / "figures/example53"
 TET_EDGES = np.array(((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)))
 
 
-def load_geometry():
+def load_geometry(source):
     old_info = json.loads((SECTION / "mesh_section_info.json").read_text())
-    digest = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
     if digest != old_info["source_mesh_sha256"]:
         raise ValueError("The saved section and three-dimensional mesh differ.")
     with np.load(SECTION / "section_geometry.npz") as data:
@@ -42,7 +39,7 @@ def load_geometry():
     if np.any(volumes <= 0) or not np.isclose(volumes.sum(), 1000.0):
         raise ValueError("The tetrahedra do not form the expected box volume.")
     info = {
-        "source_mesh": str(SOURCE),
+        "source_mesh": str(source),
         "source_mesh_sha256": digest,
         "elements_3d": int(len(tetrahedra)),
         "vertices_3d": int(len(vertices)),
@@ -122,24 +119,12 @@ def plot_mesh(section_edges, edges_3d, output):
         position = ax.get_position()
         fig.text(position.x0 + position.width / 2, 0.94, title,
                  ha="center", va="center", fontsize=11)
-    for suffix in ("png", "pdf"):
-        fig.savefig(output / ("example53_mesh_section." + suffix), dpi=300,
-                    bbox_inches="tight", facecolor="white", pad_inches=0.06)
+    fig.savefig(output / "example53_mesh.png", dpi=300, bbox_inches="tight",
+                facecolor="white", pad_inches=0.06)
     plt.close(fig)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=True)
-    section_edges, edges_3d, info = load_geometry()
-    plot_mesh(section_edges, edges_3d, args.output)
-    (args.output / "mesh_figure_info.json").write_text(
-        json.dumps(info, indent=2), encoding="utf-8")
-    print(json.dumps(info, indent=2))
-    print("Figure: " + str(args.output / "example53_mesh_section.png"))
-
-
-if __name__ == "__main__":
-    main()
+def main(data, output):
+    plt.rcdefaults()
+    section, edges, _ = load_geometry(data / "on/mesh.vol")
+    plot_mesh(section, edges, output)

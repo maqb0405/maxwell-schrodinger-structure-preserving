@@ -191,7 +191,6 @@ def run(case, argv=None):
     parser.add_argument("--mesh", help="Optional input mesh; production runs require 24433 elements")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--check-only", action="store_true", help="Check mesh and spaces without time integration")
-    parser.add_argument("--smoke-test", action="store_true", help="Use the small validation mesh, not paper data")
     args = parser.parse_args(argv)
     if not 1 <= args.steps <= int(round(case.T / case.DT)):
         parser.error("steps must be between 1 and 35")
@@ -213,27 +212,24 @@ def execute(case, args, directory):
     start = time.perf_counter()
     root = Path(case.ROOT)
     state, vectors = load_checkpoint(directory) if args.resume else (None, None)
-    smoke = state["settings"]["smoke_test"] if state else args.smoke_test
-    if args.smoke_test and not smoke:
-        raise ValueError("Cannot resume production data in smoke-test mode")
-    if smoke and args.steps > 5:
-        raise ValueError("Smoke tests are limited to five steps")
     if args.resume:
         mesh_path = directory / "mesh.vol"
         if args.mesh and sha256(args.mesh) != sha256(mesh_path):
             raise ValueError("Resume mesh does not match saved mesh")
     else:
-        mesh_path = Path(args.mesh) if args.mesh else root / (
-            "mesh_smoke_test.vol" if smoke else "mesh_example53.vol")
+        mesh_path = Path(args.mesh) if args.mesh else root / "mesh_example53.vol"
         shutil.copyfile(str(mesh_path), str(directory / "mesh.vol"))
         mesh_path = directory / "mesh.vol"
+    expected_hash = "ad850f5b15e792a0468a1791ba5065ab0795dc5c63bb7b85636bf4270bdfc866"
+    if sha256(mesh_path) != expected_hash:
+        raise ValueError("Mesh differs from the original corrected run")
     mesh = ng.Mesh(str(mesh_path))
-    expected_elements = 101 if smoke else 24433
+    expected_elements = 24433
     if mesh.ne != expected_elements:
         raise ValueError("Expected {} elements, found {}".format(expected_elements, mesh.ne))
     settings = dict(dt=case.DT, k=case.K, order=case.ORDER, half_width=case.L, epsilon=case.EPS,
                     global_maxh=case.GLOBAL_MAXH, local_levels=case.LOCAL_LEVELS,
-                    elements=mesh.ne, mesh_sha256=sha256(mesh_path), smoke_test=bool(smoke),
+                    elements=mesh.ne, mesh_sha256=sha256(mesh_path),
                     newton_tolerance=1e-10, newton_limit=60, bonus_intorder=2 * case.ORDER + 4,
                     enforce_invariants=False, guess="constant", newton_stopping="residual_and_update_as_example52",
                     energy_quadrature_order=8,
@@ -343,7 +339,7 @@ def execute(case, args, directory):
                 mesh.ne, case.K, case.ORDER, case.DT, args.steps * case.DT), flush=True)
             print("Direct unconstrained computation; residual and update <= 1e-10 (same as Example 5.2); no predictor.",
                   flush=True)
-            print("Smoke test: {}. Resuming at step {}.".format(smoke, state["completed_steps"]), flush=True)
+            print("Starting at step {}.".format(state["completed_steps"]), flush=True)
             save_summary()
             for n in range(state["completed_steps"], args.steps):
                 started = time.perf_counter()

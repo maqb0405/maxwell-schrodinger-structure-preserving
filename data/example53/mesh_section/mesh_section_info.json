@@ -1,5 +1,5 @@
 {
-  "source_mesh": "C:\\Users\\22249\\Desktop\\CPC-code\\example53_corrected_k1\\Numerical_Tests\\example53_corrected_k1_outputs\\mesh.vol",
+  "source_mesh": "data/example53/on/mesh.vol",
   "source_mesh_sha256": "ad850f5b15e792a0468a1791ba5065ab0795dc5c63bb7b85636bf4270bdfc866",
   "elements_3d": 24433,
   "vertices_3d": 4426,

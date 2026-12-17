@@ -7,7 +7,7 @@ This script generates the data used by the Example 5.3 figures:
 - Lagrange multiplier histories.
 
 Outputs are written to:
-    example53_corrected_k1_outputs/ (never overwrites an existing run)
+    example53_k1_predictor_outputs/ (never overwrites an existing run)
 """
 
 import csv
@@ -47,7 +47,7 @@ GLOBAL_MAXH = 1.2
 SLICE_COUNT = 81
 Z_SLICE = 0.0
 
-OUTPUT_DIR = os.path.join(ROOT, "example53_corrected_k1_outputs")
+OUTPUT_DIR = os.path.join(ROOT, "example53_k1_predictor_outputs")
 SNAPSHOT_STEPS = {
     0: 0.0,
     5: 1.0,

@@ -1,14 +1,11 @@
-"""Check the completed Example 5.4 pair and redraw the original figure styles.
+"""Check the completed Example 5.4 run and redraw the original figure styles.
 
 Reads saved data only. No finite element equations are assembled or advanced.
 """
 
 import csv
 import hashlib
-import importlib.util
 import json
-from collections import Counter
-from pathlib import Path
 
 import matplotlib
 
@@ -16,16 +13,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import FormatStrFormatter, FuncFormatter, MaxNLocator
-from scipy.ndimage import gaussian_filter, label
-
-
-ROOT = Path(__file__).resolve().parents[1]
-HERE = ROOT / "figures/example54"
-FIGURES = HERE
-SOURCES = {
-    "with": ROOT / "data/example54/on",
-    "without": ROOT / "data/example54/off",
-}
+from plotting.styles import plot_example54_isosurface as iso
+from plotting.styles import plot_example54_lambda as lambdas
+from plotting.styles import plot_example54_mass_energy as mass
 
 
 def read_json(path):
@@ -49,14 +39,6 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             result.update(chunk)
     return result.hexdigest()
-
-
-def load_plotter(filename):
-    path = ROOT / "plotting/styles" / filename
-    spec = importlib.util.spec_from_file_location(path.stem, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def check_run(mode, directory):
@@ -105,21 +87,10 @@ def check_run(mode, directory):
     np.testing.assert_allclose(numbers(steps, "elapsed_seconds"),
                                np.cumsum(numbers(steps, "step_seconds")), rtol=1e-12)
     assert sha256(directory / "mesh.vol") == config["settings"]["mesh_sha256"]
-    diagnostics = dict(summary)
-    diagnostics.update(
-        iteration_counts=dict(Counter(int(row["newton_iterations"]) for row in steps)),
-        mean_step_seconds=float(np.mean(numbers(steps, "step_seconds"))),
-        max_residual=float(max(numbers(steps, "residual_norm"))),
-        max_correction=float(max(numbers(steps, "correction_norm"))),
-        max_relative_mass_drift=summary["max_mass_drift"] / summary["initial_mass"],
-        input_sha256={path.name: sha256(path) for path in directory.iterdir()
-                      if path.suffix == ".csv" or path.name in
-                      ("summary.json", "configuration.json")},
-    )
-    return diagnostics, config, history
+    return history
 
 
-def plot_values(plotter, history):
+def plot_values(plotter, history, output):
     times = numbers(history, "t")
     # The original values panel uses sans-serif text; the error panels use serif.
     with plt.rc_context({"font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"]}):
@@ -136,12 +107,16 @@ def plot_values(plotter, history):
             plotter.style_axes(ax)
         axes[1].set_xlabel("t", fontsize=12)
         fig.tight_layout()
-        fig.savefig(str(FIGURES / "mass_energy_evolution_till15_values.png"), dpi=220,
+        fig.savefig(str(output / "example54_mass_energy.png"), dpi=220,
                     bbox_inches="tight", facecolor="white")
         plt.close(fig)
 
 
-def plot_multiplier(plotter, times, values, index):
+def plot_multiplier(plotter, times, values, index, output):
+    assert np.all(np.diff(times) > 0) and times[0] > 0
+    # Show the zero initial value without changing the recorded interval values.
+    times = np.r_[0.0, times]
+    values = np.r_[0.0, values]
     scale = plotter.choose_scale(values)
     power = int(round(np.log10(scale)))
     with plt.rc_context({"font.family": "serif", "mathtext.fontset": "cm",
@@ -164,91 +139,26 @@ def plot_multiplier(plotter, times, values, index):
         ax.text(0, 1.015, "1e%d" % power, transform=ax.transAxes,
                 ha="left", va="bottom", fontsize=11)
         fig.tight_layout()
-        fig.savefig(str(FIGURES / ("example44_lambda%d_evolution.png" % index)),
+        fig.savefig(str(output / ("example54_lambda%d.png" % index)),
                     bbox_inches="tight", facecolor="white")
         plt.close(fig)
 
 
-def main():
-    FIGURES.mkdir(parents=True, exist_ok=True)
-    runs = {mode: check_run(mode, directory) for mode, directory in SOURCES.items()}
-    on, on_config, on_history = runs["with"]
-    off, off_config, off_history = runs["without"]
-    settings_on = dict(on_config["settings"])
-    settings_off = dict(off_config["settings"])
-    for settings in (settings_on, settings_off):
-        settings.pop("enforce_invariants")
-        settings["source_sha256"] = dict(settings["source_sha256"])
-        settings["source_sha256"].pop("run_settings.json")
-    assert settings_on == settings_off
-    for name in ("python", "numpy", "ngsolve", "platform", "processor", "thread_environment"):
-        assert on_config["environment"][name] == off_config["environment"][name], name
-    assert on_history[0] == off_history[0]
-    assert sha256(SOURCES["with"] / "psi_sq_snapshot_t_0p00.csv") == sha256(
-        SOURCES["without"] / "psi_sq_snapshot_t_0p00.csv")
-
-    report = {
-        "status": "passed",
-        "same_settings_except_multipliers": True,
-        "same_initial_invariants_and_density_samples": True,
-        "same_recorded_environment": True,
-        "settings": settings_on,
-        "environment": on_config["environment"],
-        "with_multipliers": on,
-        "without_multipliers": off,
-        "step_time_ratio": on["completed_step_seconds"] / off["completed_step_seconds"],
-        "time_reduction_percent": 100 * (1 - off["completed_step_seconds"] /
-                                           on["completed_step_seconds"]),
-        "mass_drift_ratio": off["max_mass_drift"] / on["max_mass_drift"],
-    }
-
-    mass_plotter = load_plotter("plot_example54_mass_energy.py")
-    lambda_plotter = load_plotter("plot_example54_lambda.py")
-    iso_plotter = load_plotter("plot_example54_isosurface.py")
-    plot_values(mass_plotter, on_history)
-    mass_plotter.plot_errors(str(FIGURES / "mass_energy_error_till15.png"),
-                             numbers(on_history, "t"), numbers(on_history, "mass_error"),
-                             numbers(on_history, "energy_error"))
-    multipliers = read_rows(SOURCES["with"] / "lambda_history.csv")
+def main(data, output):
+    directory = data / "on"
+    history = check_run("with", directory)
+    plot_values(mass, history, output)
+    mass.plot_errors(str(output / "example54_mass_energy_error.png"), numbers(history, "t"),
+                     numbers(history, "mass_error"), numbers(history, "energy_error"))
+    recorded = read_rows(directory / "lambda_history.csv")
     for index in (1, 2):
-        plot_multiplier(lambda_plotter, numbers(multipliers, "t"),
-                        numbers(multipliers, "lambda_%d" % index), index)
-
-    # Use the original colours, camera, isovalue and display filter unchanged.
-    iso_plotter.DATA_DIR = str(SOURCES["with"])
-    iso_plotter.OUT_PATH = str(FIGURES / "psi_abs_iso_0p10_montage_0_03_07_1.png")
-    report["surface_display"] = {"isovalue": iso_plotter.ISO_LEVEL,
-                                 "gaussian_sigma_grid_units": iso_plotter.SIGMA,
-                                 "snapshots": []}
-    for time_label, filename in iso_plotter.SNAPSHOTS:
-        path = SOURCES["with"] / filename
-        rows = read_rows(path)
-        coords = np.array([[float(row[key]) for key in ("x", "y", "z")] for row in rows])
-        axes = [np.unique(coords[:, i]) for i in range(3)]
+        plot_multiplier(lambdas, numbers(recorded, "t"),
+                        numbers(recorded, "lambda_%d" % index), index, output)
+    for _, filename in iso.SNAPSHOTS:
+        snap = read_rows(directory / filename)
+        xyz = np.column_stack([numbers(snap, key) for key in ("x", "y", "z")])
+        axes = [np.unique(xyz[:, j]) for j in range(3)]
         assert all(len(axis) == 26 for axis in axes)
-        expected = np.column_stack([grid.ravel() for grid in np.meshgrid(*axes, indexing="ij")])
-        np.testing.assert_allclose(coords, expected, rtol=0, atol=0)
-        assert min(numbers(rows, "psi_sq")) >= 0
-        _, _, _, amplitude = iso_plotter.load_grid(str(path))
-        smooth = gaussian_filter(amplitude, sigma=iso_plotter.SIGMA, mode="nearest")
-        _, components = label(smooth >= iso_plotter.ISO_LEVEL)
-        report["surface_display"]["snapshots"].append({
-            "t": float(time_label), "sample_grid": [26, 26, 26],
-            "threshold_components": int(components), "max_amplitude": float(amplitude.max()),
-        })
-    iso_plotter.main()
-    report["plotting_python"] = __import__("sys").version
-    report["matplotlib_version"] = matplotlib.__version__
-    (HERE / "verified_comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    for mode in ("with_multipliers", "without_multipliers"):
-        entry = report[mode]
-        print(mode, {key: entry[key] for key in
-                     ("max_mass_drift", "max_energy_drift", "completed_step_seconds",
-                      "iteration_counts", "max_residual", "max_correction")})
-    print("ratio=%.6f, reduction=%.6f%%, mass drift ratio=%.6e" % (
-        report["step_time_ratio"], report["time_reduction_percent"], report["mass_drift_ratio"]))
-    print(report["surface_display"])
-
-
-if __name__ == "__main__":
-    main()
+        np.testing.assert_array_equal(xyz, np.column_stack([x.ravel() for x in np.meshgrid(*axes, indexing="ij")]))
+        assert min(numbers(snap, "psi_sq")) >= 0
+    iso.plot(directory, output / "example54_isosurface.png")

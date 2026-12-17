@@ -208,7 +208,6 @@ def run(case, argv=None):
     parser.add_argument("--mesh", help="Optional input mesh; its hash must match the supplied mesh")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--check-only", action="store_true", help="Check mesh and spaces; no time integration")
-    parser.add_argument("--smoke-test", action="store_true", help="Small mesh only; not paper data")
     args = parser.parse_args(argv)
     if not 1 <= args.steps <= int(round(case.T / case.DT)):
         parser.error("steps must be between 1 and 15")
@@ -230,12 +229,7 @@ def execute(case, args, directory):
     start = time.perf_counter()
     root = Path(case.ROOT)
     state, vectors = load_checkpoint(directory) if args.resume else (None, None)
-    smoke = state["settings"]["smoke_test"] if state else args.smoke_test
-    if args.smoke_test and not smoke:
-        raise ValueError("Cannot resume production data in smoke-test mode")
-    if smoke and args.steps > 5:
-        raise ValueError("Smoke tests are limited to five steps")
-    supplied = root / ("mesh_smoke_test.vol" if smoke else "mesh_example54.vol")
+    supplied = root / "mesh_example54.vol"
     with (root / "mesh_manifest.json").open(encoding="utf-8") as stream:
         manifest = json.load(stream)[supplied.name]
     if sha256(supplied) != manifest["sha256"]:
@@ -259,9 +253,9 @@ def execute(case, args, directory):
     phase = "constrained" if enforce else "unconstrained"
     settings = dict(dt=case.DT, k=case.K, order=case.ORDER, final_time=case.T,
                     half_width=case.L, shift=case.SHIFT, kappa=case.KAPPA,
-                    maxh=4.0 if smoke else case.MAXH, sample_count=case.SAMPLE_COUNT,
+                    maxh=case.MAXH, sample_count=case.SAMPLE_COUNT,
                     snapshot_steps=sorted(set(case.SNAPSHOT_STEPS) | {int(round(case.T / case.DT))}),
-                    elements=mesh.ne, mesh_sha256=sha256(mesh_path), smoke_test=bool(smoke),
+                    elements=mesh.ne, mesh_sha256=sha256(mesh_path),
                     boundary="homogeneous H1 and tangential HCurl; projected initial boundary dofs",
                     newton_tolerance=1e-10, newton_limit=60, bonus_intorder=2 * case.ORDER + 4,
                     enforce_invariants=enforce, guess="constant", predictor=False,
@@ -364,7 +358,7 @@ def execute(case, args, directory):
             print("Example 5.4: {} elements; k={}, order={}, dt={}, target T={}".format(
                 mesh.ne, case.K, case.ORDER, case.DT, args.steps * case.DT), flush=True)
             print("Direct {} computation; residual and update <= 1e-10; no predictor.".format(phase), flush=True)
-            print("Smoke test: {}. Resuming at step {}.".format(smoke, state["completed_steps"]), flush=True)
+            print("Starting at step {}.".format(state["completed_steps"]), flush=True)
             save_summary()
             for n in range(state["completed_steps"], args.steps):
                 started = time.perf_counter()

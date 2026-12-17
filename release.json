@@ -1,17 +1,59 @@
 {
-  "version": "1.2.0",
-  "manuscript_sha256": "ff7c84d3584561f82c5ce20489f628d5873ebf0b05b5493cb9940cfc6bba93a4",
-  "date_prepared": "2026-11-14",
-  "prediction": {
-    "example51": true,
-    "example52_constrained": true,
-    "example53": false,
-    "example54": false
+  "version": "1.3.1",
+  "manuscript_sha256": "b0aa35f9fc956f61148f543c4e1e85b15e29dd89e9395aef9c58da6b0ac4c4dc",
+  "prepared": "2026-12-17",
+  "figures_sha256": {
+    "example51_k2_A.png": "ba12c4909ea64f45351a6fcad0761d34db772b54e49e71f48f37271f9a6c2240",
+    "example51_k2_E.png": "e352ef71659859122e3d976a4bdf12b24c6022d49bd84d5484b5f157fb8e9b53",
+    "example51_k2_psi.png": "c7f2b82e30774c0a64de482ad0db406f5a8142c125fddbac6cdae7235ff387db",
+    "example51_k3_A.png": "0da763b975c38e5c92a91dca654c1332eaa1f3353f9fe8b50c323c10422d6350",
+    "example51_k3_E.png": "52e20bc936a52d71bb1dd826681f5c0bc772b1a1dfd493ad9f41bc4f1baac8df",
+    "example51_k3_psi.png": "9b666febb7d458a9eae896a2de2814a36e891cbaf23d0a76478079acc7e75c1f",
+    "example52_evolution.png": "35268c6f8db94e2664344e5f5ebbb27ea7a6ebe074b0ea5b2e0f9c5f3a28564e",
+    "example52_mass_energy.png": "ca143b1267e8ca0c51953598124db7e55d6f792fe86aac05081f413ea6b30211",
+    "example52_mass_energy_error.png": "4bbdefab35a5db31451136a20756e3ac17441b91beb0e33de1157c5ea04f992b",
+    "example52_lambda1.png": "1ee85f77ced2ed39c3ea6390df59c74f533f783a9ffb4f9256de7f093f086d4d",
+    "example52_lambda2.png": "3e26e11be4af6f8b093846c8b244096c0df7739dc8f0b8e2af2a9aa402bdef23",
+    "example52_interval.png": "b46fdd02fe26dcd970db92d4851724f26ce8e3b7dd230603e0f89eda93a4bb11",
+    "example52_long_time.png": "0df766becc26da76f20bd8fbf246fc8c1cb7f76c63d51fe6d0f37c079091f146",
+    "example53_mesh.png": "e5c74ec952457a138ace32e9799f1c5a9564e530d15e68961c84084133564f13",
+    "example53_psi_re.png": "9b57cead9e52b07b4b2e95f00d00cde919830d2bdb11d3a4ae2093dc7da8685d",
+    "example53_psi_im.png": "0c0e3128e3971ef80223233d2c6e58acc66a1a64f1dd68ad50ff784565a8a5cf",
+    "example53_mass_energy.png": "6e5dfe8c125bb53fb91f5061880272c37588c06210155eaad81ea56dfcc014c2",
+    "example53_mass_energy_error.png": "205da98ec3ecaa3639fd51b441bb7c162c7aa6b5ea253848785391008910c4d4",
+    "example53_lambda1.png": "65c713dde8a23136b0644d8e8822dce23dada552cea7c6c6a4186da9017a3fce",
+    "example53_lambda2.png": "344e9b9acacd91d0eb40aa4fd4cde1f1bb40265f716bcde02afdc329106add72",
+    "example54_isosurface.png": "3f78be9b2bd906e5f860c40606d525e8b3e6d4b68ed4011c68c5cafb2db309c5",
+    "example54_mass_energy.png": "c7d78c8db95249003cb7a6ded431e6348dd809404ba24f58c8f921c5be9de008",
+    "example54_mass_energy_error.png": "5913af489ca57cd02033d6d2ffcae2a266c6bd1dd6a4dc22736fb43151371d71",
+    "example54_lambda1.png": "6bccd0f6dd7594d4d81d889a672a2d504669cce48a0a6ea252a481286be92328",
+    "example54_lambda2.png": "f0fe967c1b8a6a237af473aac52be82d4195d7c0caac3644b3dc3e25a0806461"
   },
-  "data_notes": {
-    "example51": "Seven saved resolutions; halving triples (100,200,400), (150,300,600), (200,400,800).",
-    "example52": "T=1 fields; T=100 independent comparison; Ns=24 full time polynomials on [0,0.5].",
-    "example53": "Corrected k=1 periodic on/off runs on the saved 24433-tetrahedron mesh.",
-    "example54": "Corrected k=1 on/off runs on the saved 53613-tetrahedron mesh."
+  "printed_tables": {
+    "table1": [
+      ["1/100","6.0417e-4","","3.8794e-7","","3.3791e-5",""],
+      ["1/150","1.4200e-4","3.571","7.5924e-8","4.023","8.2124e-6","3.489"],
+      ["1/200","4.6536e-5","3.878","2.4300e-8","3.960","2.6278e-6","3.961"],
+      ["1/300","9.3997e-6","3.945","4.8372e-9","3.981","5.2427e-7","3.975"]
+    ],
+    "table2": [
+      ["1/100","1.3171e-5","","2.6826e-9","","7.0526e-7",""],
+      ["1/150","1.2316e-6","5.844","2.5126e-10","5.840","6.5475e-8","5.862"],
+      ["1/200","2.2403e-7","5.924","4.5596e-11","5.933","1.1897e-8","5.928"],
+      ["1/300","1.9974e-8","5.962","4.0534e-12","5.969","1.0602e-9","5.963"]
+    ],
+    "table3": [
+      ["0.025","1","262","6.55","7"],
+      ["0.1","1","76","7.60","9"],
+      ["0.1","2","85","8.50","9"]
+    ],
+    "tableA1": [
+      ["5.2","Without","2.81e-3","1.16e-8","4215","779.84"],
+      ["5.2","With","1.12e-10","3.39e-9","7424","1980.44"],
+      ["5.3","Without","3.98e-7","5.57e-12","105","5713.73"],
+      ["5.3","With","9.80e-14","4.05e-13","175","10813.85"],
+      ["5.4","Without","2.62e-3","3.18e-11","60","5987.80"],
+      ["5.4","With","1.71e-13","3.48e-11","105","13341.57"]
+    ]
   }
 }

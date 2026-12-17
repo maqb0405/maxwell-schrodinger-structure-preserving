@@ -15,34 +15,71 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HERE = ROOT / "figures/example53"
 RUN_ROOT = ROOT / "source/example53/on/Numerical_Tests"
-SOURCE = ROOT / "data/example53/on"
-OUTPUT = HERE
 COLORS = ("#1f77b4", "#d62728")
 LOG_FLOOR = 1.0e-18
 
 
-def read_csv(name):
-    with (SOURCE / name).open(encoding="utf-8", newline="") as stream:
+def read_csv(source, name):
+    with (source / name).open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
-def read_json(name):
-    with (SOURCE / name).open(encoding="utf-8") as stream:
+def read_json(source, name):
+    with (source / name).open(encoding="utf-8") as stream:
         return json.load(stream)
 
 
-def save(fig, name, dpi=180):
-    labels = [ax.zaxis.label for ax in fig.axes if hasattr(ax, "zaxis")]
-    for extension in ("png", "pdf"):
-        fig.canvas.draw()
-        fig.savefig(str(OUTPUT / (name + "." + extension)), dpi=dpi,
-                    bbox_inches="tight", bbox_extra_artists=labels or None, facecolor="white")
+def save(fig, output, name, dpi=180):
+    fig.canvas.draw()
+    fig.savefig(output / (name + ".png"), dpi=dpi, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
-def wavefunction(snapshots, component):
+def plot_multipliers(multipliers, steps, summary, output):
+    plt.rcdefaults()
+    plt.rcParams.update({"pdf.fonttype": 42,
+                         "font.family": "Times New Roman", "mathtext.fontset": "stix",
+                         "axes.unicode_minus": False, "font.size": 14})
+    interval_times = np.array([float(row["t"]) for row in multipliers])
+    assert np.all(np.diff(interval_times) > 0) and interval_times[0] > 0
+    # Show the zero initial value without changing the recorded interval values.
+    plot_times = np.r_[0.0, interval_times]
+    for index in (1, 2):
+        key = "lambda_%d" % index
+        recorded = np.array([float(row[key]) for row in multipliers])
+        assert np.isfinite(recorded).all()
+        np.testing.assert_allclose(recorded, [float(row[key]) for row in steps], rtol=0, atol=0)
+        np.testing.assert_allclose(np.abs(recorded).max(), summary["max_abs_lambda%d" % index], rtol=1e-12)
+        series = np.r_[0.0, recorded]
+        fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=220)
+        line, = ax.plot(plot_times, series, color=COLORS[0], marker="o", markersize=4.0, linewidth=1.8)
+        np.testing.assert_array_equal(line.get_xdata()[1:], interval_times)
+        np.testing.assert_array_equal(line.get_ydata()[1:], recorded)
+        label = r"$\lambda_%d$" % index
+        ax.set_title(label, fontsize=18, pad=10)
+        ax.set_xlabel(r"$t$", fontsize=18)
+        ax.set_ylabel(label, fontsize=18)
+        ax.set_xlim(0, 7)
+        scale = 1.0e-6
+        if index == 1:
+            ax.set_ylim(-6 * scale, 6 * scale)
+            ax.set_yticks(np.array([-6, -3, 0, 3, 6]) * scale)
+            assert np.max(np.abs(series)) < 6 * scale
+        else:
+            low, high = float(series.min()), float(series.max())
+            padding = 0.12 * (high - low) if high > low else max(scale, abs(low) * 0.25)
+            ax.set_ylim(low - padding, high + padding)
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=6))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: "%g" % (y / scale)))
+        ax.axhline(0, color="0.45", linewidth=0.9)
+        ax.grid(True, color="#d0d0d0", linewidth=0.65, alpha=0.75)
+        ax.text(0, 1.02, "1e-6", transform=ax.transAxes, ha="left", va="bottom", fontsize=15)
+        fig.tight_layout()
+        save(fig, output, "example53_lambda%d" % index, dpi=220)
+
+
+def wavefunction(snapshots, component, output):
     bound = max(float(np.max(np.abs(frame[component]))) for frame in snapshots)
     norm = Normalize(-bound, bound)
     fig = plt.figure(figsize=(17, 8), dpi=180)
@@ -67,29 +104,35 @@ def wavefunction(snapshots, component):
     colorbar.ax.tick_params(labelsize=8)
     fig.subplots_adjust(left=0.03, right=0.90, bottom=0.06, top=0.95,
                         wspace=0.08, hspace=0.16)
-    save(fig, "example53_" + component)
+    save(fig, output, "example53_" + component)
 
 
-def main():
-    if not SOURCE.is_dir():
-        raise FileNotFoundError("Expected the uploaded completed run at " + str(SOURCE))
-    inputs = [path for path in SOURCE.iterdir() if path.is_file() and path.name != ".run.lock"]
+def main(data, output, panels="all"):
+    source = data / "on"
+    if not source.is_dir():
+        raise FileNotFoundError("Expected a completed run at " + str(source))
+    inputs = [path for path in source.iterdir() if path.is_file() and path.name != ".run.lock"]
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
-    summary, configuration = read_json("summary.json"), read_json("configuration.json")
+    summary, configuration = read_json(source, "summary.json"), read_json(source, "configuration.json")
     settings = configuration["settings"]
     assert summary["status"] == "completed" and summary["completed_steps"] == 35
     assert summary["final_time"] == 7.0 and configuration["target_steps"] == 35
     assert (settings["k"], settings["order"], settings["dt"], settings["elements"]) == (1, 1, 0.2, 24433)
     assert settings["enforce_invariants"] and settings["newton_stopping"] == "residual_and_update_as_example52"
-    assert settings["guess"] == "constant" and not settings["smoke_test"]
+    assert settings["predictor"] and settings["guess"] == "unconstrained_prediction"
     assert settings["energy_quadrature_order"] == 8
     assert hashes["mesh.vol"] == settings["mesh_sha256"]
+    # For archived runs the runtime wrapper predates packaging.
+    archived = source == ROOT / "data/example53/on"
+    manifest = read_json(ROOT, "manifest.json") if archived else None
     for name, expected in settings["source_sha256"].items():
         source_file = RUN_ROOT / name
         if name == "gauss_legendre.py":
             source_file = RUN_ROOT.parent / "Packages" / "gauss_quadrature" / name
+        if archived and name == "example53_runtime.py":
+            expected = manifest[source_file.relative_to(ROOT).as_posix()]
         assert hashlib.sha256(source_file.read_bytes()).hexdigest() == expected, name
-    steps, history, multipliers = read_csv("steps.csv"), read_csv("mass_energy_history.csv"), read_csv("lambda_history.csv")
+    steps, history, multipliers = read_csv(source, "steps.csv"), read_csv(source, "mass_energy_history.csv"), read_csv(source, "lambda_history.csv")
     assert [int(row["step"]) for row in steps] == list(range(1, 36))
     assert all(row["converged"] == "True" and 0 <= float(row["residual_norm"]) <= 1e-10
                and 0 <= float(row["step_norm"]) <= 1e-10 for row in steps)
@@ -106,7 +149,7 @@ def main():
     interval_times = np.array([float(row["t"]) for row in multipliers])
     np.testing.assert_allclose(interval_times, times[1:], rtol=0, atol=1e-12)
     np.testing.assert_allclose([float(row["t"]) for row in steps], times[1:], rtol=0, atol=1e-12)
-    with np.load(str(SOURCE / "checkpoint.npz"), allow_pickle=False) as checkpoint:
+    with np.load(str(source / "checkpoint.npz"), allow_pickle=False) as checkpoint:
         state = json.loads(str(checkpoint["metadata"].item()))
         assert state["completed_steps"] == 35 and state["settings"] == settings
         assert len(state["history"]) == 36 and len(state["steps"]) == 35
@@ -121,9 +164,13 @@ def main():
         assert np.isfinite(values[key]).all()
         np.testing.assert_allclose(errors[key], [float(row[key + "_error"]) for row in history], rtol=1e-10, atol=1e-16)
         np.testing.assert_allclose(errors[key].max(), summary["max_" + key + "_drift"], rtol=1e-10, atol=1e-16)
+    if panels != "fields":
+        plot_multipliers(multipliers, steps, summary, output)
+    if panels == "other":
+        return
     snapshots = []
     for time in range(8):
-        rows = read_csv("slice_z0_t_%dp0.csv" % time)
+        rows = read_csv(source, "slice_z0_t_%dp0.csv" % time)
         assert all(float(row["z"]) == 0 for row in rows)
         pairs = [(float(row["x"]), float(row["y"])) for row in rows]
         xs, ys = sorted({pair[0] for pair in pairs}), sorted({pair[1] for pair in pairs})
@@ -137,12 +184,11 @@ def main():
             frame[component] = np.array([[float(lookup[x, y][component]) for x in xs] for y in ys])
             assert np.isfinite(frame[component]).all()
         snapshots.append(frame)
-    OUTPUT.mkdir(parents=True, exist_ok=True)
     # The original manuscript uses Matplotlib's sans-serif style for these panels.
     plt.rcdefaults()
     plt.rcParams.update({"pdf.fonttype": 42})
     for component in ("psi_re", "psi_im"):
-        wavefunction(snapshots, component)
+        wavefunction(snapshots, component, output)
     for drift, name in ((False, "mass_energy"), (True, "mass_energy_error")):
         fig, axes = plt.subplots(2, 1, figsize=(8, 6), dpi=180, sharex=True)
         for ax, key, symbol, color in zip(axes, ("mass", "energy"), ("M", "E"), COLORS):
@@ -164,67 +210,5 @@ def main():
                 ax.yaxis.set_major_formatter(FormatStrFormatter("%.1f"))
         axes[1].set_xlabel("t")
         fig.tight_layout()
-        save(fig, "example53_" + name)
-    plt.rcParams.update({"font.family": "Times New Roman", "mathtext.fontset": "stix",
-                         "axes.unicode_minus": False, "font.size": 14})
-    for index in (1, 2):
-        key = "lambda_%d" % index
-        series = np.array([float(row[key]) for row in multipliers])
-        assert np.isfinite(series).all()
-        np.testing.assert_allclose(series, [float(row[key]) for row in steps], rtol=0, atol=0)
-        np.testing.assert_allclose(np.abs(series).max(), summary["max_abs_lambda%d" % index], rtol=1e-12)
-        fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=220)
-        # Plot the 35 recorded interval values at their right nodes; do not invent lambda(0).
-        line, = ax.plot(interval_times, series, color=COLORS[0], marker="o", markersize=4.0, linewidth=1.8)
-        np.testing.assert_array_equal(line.get_xdata(), interval_times)
-        np.testing.assert_array_equal(line.get_ydata(), series)
-        label = r"$\lambda_%d$" % index
-        ax.set_title(label, fontsize=18, pad=10)
-        ax.set_xlabel(r"$t$", fontsize=18)
-        ax.set_ylabel(label, fontsize=18)
-        ax.set_xlim(0, 7)
-        scale = 1.0e-6
-        if index == 1:
-            ax.set_ylim(-6 * scale, 6 * scale)
-            ax.set_yticks(np.array([-6, -3, 0, 3, 6]) * scale)
-            assert np.max(np.abs(series)) < 6 * scale
-        else:
-            low, high = float(series.min()), float(series.max())
-            padding = 0.12 * (high - low) if high > low else max(scale, abs(low) * 0.25)
-            ax.set_ylim(low - padding, high + padding)
-            ax.yaxis.set_major_locator(MaxNLocator(nbins=6))
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: "%g" % (y / scale)))
-        ax.axhline(0, color="0.45", linewidth=0.9)
-        ax.grid(True, color="#d0d0d0", linewidth=0.65, alpha=0.75)
-        ax.text(0, 1.02, "1e-6", transform=ax.transAxes, ha="left", va="bottom", fontsize=15)
-        fig.tight_layout()
-        save(fig, "example53_lambda%d" % index, dpi=220)
+        save(fig, output, "example53_" + name)
     assert hashes == {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
-    report = dict(source=str(SOURCE), input_sha256=hashes, summary=summary,
-                  configuration=configuration, source_code_hashes_verified=True,
-                  checkpoint_history_verified=True,
-                  method_seconds_sum=sum(float(row["method_seconds"]) for row in steps),
-                  step_seconds_sum=sum(float(row["step_seconds"]) for row in steps),
-                  prediction_seconds_sum=0.0,
-                  constrained_seconds_sum=sum(float(row["constrained_seconds"]) for row in steps),
-                  max_full_residual=max(float(row["residual_norm"]) for row in steps),
-                  max_periodic_trace_jump=max(float(row["max_periodic_trace_jump"]) for row in steps),
-                  newton_iterations=[int(row["newton_iterations"]) for row in steps],
-                  zero_multiplier_intervals={key: sum(float(row[key]) == 0 for row in multipliers)
-                                             for key in ("lambda_1", "lambda_2")},
-                  multiplier_extrema={key: dict(min=min(float(row[key]) for row in multipliers),
-                                                max=max(float(row[key]) for row in multipliers))
-                                      for key in ("lambda_1", "lambda_2")},
-                  snapshot_extrema=[dict(time=frame["time"], **{
-                      component: dict(min=float(frame[component].min()), max=float(frame[component].max()))
-                      for component in ("psi_re", "psi_im")}) for frame in snapshots],
-                  style_reference="Original CPC-manuscript Example 5.3 figures; plotting settings restored from the original images and togo plotting scripts.",
-                  plotting_notes="Mass/energy: unchanged time-node values, blue/red, log drift axes with a display-only floor of 1e-18. Multipliers: 35 recorded interval values plotted at right time nodes with markers and straight visual guides; no added t=0 value. Wave-function panels: original 2x4 layout, titles, labels, view angle, and common color and vertical scales per component.")
-    with (OUTPUT / "figure_provenance.json").open("w", encoding="utf-8") as stream:
-        json.dump(report, stream, indent=2, allow_nan=False)
-    print(json.dumps(report["snapshot_extrema"], indent=2))
-    print("Six PNG/PDF figure pairs and figure_provenance.json written to " + str(OUTPUT))
-
-
-if __name__ == "__main__":
-    main()

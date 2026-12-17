@@ -1,0 +1,35 @@
+{
+  "archived_baseline": "data/example52/fields/k2_dt1_repeat1_on",
+  "mesh": "data/example52/fields/mesh.vol",
+  "mesh_sha256": "84e1f92d120a394f57010583d6595b46680145e1d4a8e097ae24c3f581956ce8",
+  "source_sha256": {
+    "run_revision_tests.py": "c38d0acb890de99128e82ac0819a286b9d2f38e39d03558fe30ec9eb214a77bc",
+    "run_example52.py": "b8fe200a55818608689da5003ce1ef3ba9b739315b75a02032273d7d1ccdba00",
+    "newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
+    "ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
+    "revision_diagnostics.py": "dbae6676184e392937d0e254a034c71a39cab84f5cee1e2d60781149d51961f4"
+  },
+  "elements": 1346,
+  "Ns": 24,
+  "k": 2,
+  "p": 1,
+  "T": 1.0,
+  "dt": 0.1,
+  "s": [
+    1,
+    2
+  ],
+  "initial_data": "A(0) = s*A0; the wave function, electric field and potential are unchanged.",
+  "constrained": true,
+  "guess": "unconstrained",
+  "newton_tolerance": 1e-10,
+  "max_iterations_per_phase": 100,
+  "ngsolve": "6.2.2403",
+  "thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "threads": 1,
+  "field_snapshots": false
+}

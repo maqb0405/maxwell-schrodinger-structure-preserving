@@ -15,6 +15,7 @@ import time
 import ngsolve as ng
 import numpy as np
 from example53_checks import traces, verify_periodic
+from predictor_corrector import PHASE_COLUMNS, phase_totals, print_saved, solve_stages, write_iterations
 
 FIELD_NAMES = ("psi_re", "psi_im", "A", "E")
 
@@ -153,9 +154,11 @@ def write_tables(directory, state):
                ["t", "lambda_1", "lambda_2", "abs_lambda_1", "abs_lambda_2"])
     atomic_csv(directory / "steps.csv", steps,
                ["step", "t", "converged", "newton_iterations",
-                "residual_norm", "step_norm", "convergence_reason",
+                "residual_norm", "step_norm", "correction_norm", "convergence_reason",
                 "constrained_seconds", "method_seconds", "step_seconds", "elapsed_seconds",
-                "lambda_1", "lambda_2", "max_periodic_trace_jump"])
+                "lambda_1", "lambda_2", "mass", "energy", "mass_error", "energy_error",
+                "max_periodic_trace_jump"] + PHASE_COLUMNS)
+    write_iterations(directory, steps, atomic_csv)
 
 
 def snapshot(case, directory, method, n):
@@ -185,13 +188,12 @@ def measure(case, method, n, initial=None):
 
 
 def run(case, argv=None):
-    parser = argparse.ArgumentParser(description="Corrected periodic Example 5.3, k=1, same Newton criterion as Example 5.2")
+    parser = argparse.ArgumentParser(description="Corrected periodic Example 5.3, k=1, with unconstrained prediction")
     parser.add_argument("--steps", type=int, default=int(round(case.T / case.DT)))
     parser.add_argument("--output", default=case.OUTPUT_DIR)
     parser.add_argument("--mesh", help="Optional input mesh; production runs require 24433 elements")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--check-only", action="store_true", help="Check mesh and spaces without time integration")
-    parser.add_argument("--smoke-test", action="store_true", help="Use the small validation mesh, not paper data")
     args = parser.parse_args(argv)
     if not 1 <= args.steps <= int(round(case.T / case.DT)):
         parser.error("steps must be between 1 and 35")
@@ -213,33 +215,31 @@ def execute(case, args, directory):
     start = time.perf_counter()
     root = Path(case.ROOT)
     state, vectors = load_checkpoint(directory) if args.resume else (None, None)
-    smoke = state["settings"]["smoke_test"] if state else args.smoke_test
-    if args.smoke_test and not smoke:
-        raise ValueError("Cannot resume production data in smoke-test mode")
-    if smoke and args.steps > 5:
-        raise ValueError("Smoke tests are limited to five steps")
     if args.resume:
         mesh_path = directory / "mesh.vol"
         if args.mesh and sha256(args.mesh) != sha256(mesh_path):
             raise ValueError("Resume mesh does not match saved mesh")
     else:
-        mesh_path = Path(args.mesh) if args.mesh else root / (
-            "mesh_smoke_test.vol" if smoke else "mesh_example53.vol")
+        mesh_path = Path(args.mesh) if args.mesh else root / "mesh_example53.vol"
         shutil.copyfile(str(mesh_path), str(directory / "mesh.vol"))
         mesh_path = directory / "mesh.vol"
+    expected_hash = "ad850f5b15e792a0468a1791ba5065ab0795dc5c63bb7b85636bf4270bdfc866"
+    if sha256(mesh_path) != expected_hash:
+        raise ValueError("Mesh differs from the original corrected run")
     mesh = ng.Mesh(str(mesh_path))
-    expected_elements = 101 if smoke else 24433
+    expected_elements = 24433
     if mesh.ne != expected_elements:
         raise ValueError("Expected {} elements, found {}".format(expected_elements, mesh.ne))
     settings = dict(dt=case.DT, k=case.K, order=case.ORDER, half_width=case.L, epsilon=case.EPS,
                     global_maxh=case.GLOBAL_MAXH, local_levels=case.LOCAL_LEVELS,
-                    elements=mesh.ne, mesh_sha256=sha256(mesh_path), smoke_test=bool(smoke),
+                    elements=mesh.ne, mesh_sha256=sha256(mesh_path),
                     newton_tolerance=1e-10, newton_limit=60, bonus_intorder=2 * case.ORDER + 4,
-                    enforce_invariants=True, guess="constant", newton_stopping="residual_and_update_as_example52",
+                    enforce_invariants=True, guess="unconstrained_prediction", predictor=True,
+                    newton_stopping="residual_and_update_as_example52",
                     energy_quadrature_order=8,
                     energy_check_orders=[6, 12], ngsolve_version=ng.__version__, source_sha256={})
     for name in ("run_example53.py", "ms_solver_conservative_periodic_fixed.py", "newton_iteration.py",
-                 "example53_runtime.py", "example53_checks.py", "ngsolve37_compat.py"):
+                 "example53_runtime.py", "predictor_corrector.py", "example53_checks.py", "ngsolve37_compat.py"):
         settings["source_sha256"][name] = sha256(root / name)
     settings["source_sha256"]["gauss_legendre.py"] = sha256(
         root.parent / "Packages" / "gauss_quadrature" / "gauss_legendre.py")
@@ -288,18 +288,12 @@ def execute(case, args, directory):
             str(directory / "events.jsonl"), "a", encoding="utf-8") as events:
         sys.stdout = Tee(console, log)
 
-        def observer(n, phase):
-            def record(event, **values):
-                item = dict(step=n, phase=phase, event=event, wall_timestamp=time.time(),
-                            session_seconds=time.perf_counter() - start, cpu_seconds=time.process_time(),
-                            memory=memory_usage(), **values)
-                events.write(json.dumps(item, allow_nan=False) + "\n")
-                events.flush()
-                if event.endswith("started") or event.endswith("finished"):
-                    mem = item["memory"].get("private_bytes")
-                    detail = "" if mem is None else ", private memory {:.2f} GiB".format(mem / 2**30)
-                    print("  Step {} {}: {}{}".format(n, phase, event, detail), flush=True)
-            return record
+        def record(n, phase, event, **values):
+            item = dict(step=n, phase=phase, event=event, wall_timestamp=time.time(),
+                        session_seconds=time.perf_counter() - start, cpu_seconds=time.process_time(),
+                        memory=memory_usage(), **values)
+            events.write(json.dumps(item, allow_nan=False) + "\n")
+            events.flush()
 
         def save_summary():
             summary = dict(status=status, reason=reason, completed_steps=state["completed_steps"],
@@ -316,7 +310,7 @@ def execute(case, args, directory):
                            max_energy_drift_q12=max(row["energy_q12_error"] for row in state["history"]),
                            max_abs_lambda1=max([row["abs_lambda_1"] for row in state["steps"]] or [0]),
                            max_abs_lambda2=max([row["abs_lambda_2"] for row in state["steps"]] or [0]),
-                           note="Direct constrained computation; no unconstrained prediction. "
+                           note="An unconstrained prediction initializes each constrained solve. "
                                 "Newton uses the same residual-and-update criterion as corrected Example 5.2. "
                                 "A failed line search does not take an untested full step. "
                                 "Step time includes field diagnostics and scheduled sampling, but excludes "
@@ -325,6 +319,7 @@ def execute(case, args, directory):
                                 "Energy uses quadrature order 8, matching the assembled potential term. "
                                 "q6 retains the old diagnostic; q12 is a higher-order integration check. "
                                 "Quadrature differences do not measure time-stepping error alone.")
+            summary.update(phase_totals(state["steps"]))
             if state["completed_steps"] == 0:
                 for key in ("max_mass_drift", "max_energy_drift", "max_energy_drift_q6", "max_energy_drift_q12",
                             "max_abs_lambda1", "max_abs_lambda2"):
@@ -340,25 +335,12 @@ def execute(case, args, directory):
         try:
             print("Example 5.3: {} elements; k={}, order={}, dt={}, target T={}".format(
                 mesh.ne, case.K, case.ORDER, case.DT, args.steps * case.DT), flush=True)
-            print("Direct constrained computation; residual and update <= 1e-10 (same as Example 5.2); no predictor.",
-                  flush=True)
-            print("Smoke test: {}. Resuming at step {}.".format(smoke, state["completed_steps"]), flush=True)
+            print("Unconstrained predictor + constrained corrector; residual and update <= 1e-10 in both.", flush=True)
+            print("Starting at step {}.".format(state["completed_steps"]), flush=True)
             save_summary()
             for n in range(state["completed_steps"], args.steps):
                 started = time.perf_counter()
-                method._set_initial_guess_constant()
-                progress = observer(n + 1, "constrained")
-                form = method._build_form(n * case.DT)
-                progress("newton_started")
-                ok, iterations = method._newton_solve(form)
-                progress("newton_finished", converged=ok, iterations=iterations,
-                         residual_norm=method.last_newton_result["residual_norm"],
-                         step_norm=method.last_newton_result["step_norm"])
-                del form
-                solved = time.perf_counter()
-                if not ok:
-                    raise RuntimeError("Constrained step failed: " + method.last_newton_result["reason"])
-                result = method.last_newton_result
+                phases = solve_stages(method, n * case.DT, n + 1, record)
                 lam1, lam2 = case.get_lagrange_multipliers(method)
                 if not np.isfinite([lam1, lam2]).all():
                     raise ValueError("Nonfinite multipliers")
@@ -371,26 +353,20 @@ def execute(case, args, directory):
                 if (n + 1) % 5 == 0 or n + 1 == args.steps:
                     snapshot(case, directory, method, n + 1)
                 step_seconds = time.perf_counter() - started
-                step_row = dict(step=n + 1, t=(n + 1) * case.DT, converged=True,
-                    newton_iterations=iterations, residual_norm=result["residual_norm"],
-                    step_norm=result["step_norm"], convergence_reason=result["reason"],
-                    constrained_seconds=solved - started,
+                step_row = dict(row, step=n + 1, converged=True,
+                    constrained_seconds=phases["corrector_seconds"],
                     method_seconds=method_seconds, step_seconds=step_seconds,
                     elapsed_seconds=sum(old["step_seconds"] for old in state["steps"]) + step_seconds,
                     lambda_1=lam1, lambda_2=lam2,
                     abs_lambda_1=abs(lam1), abs_lambda_2=abs(lam2),
-                    max_periodic_trace_jump=max(v for group in jumps.values() for v in group))
+                    max_periodic_trace_jump=max(v for group in jumps.values() for v in group), **phases)
                 candidate = dict(state, completed_steps=n + 1,
                                  history=state["history"] + [row], steps=state["steps"] + [step_row])
                 save_checkpoint(directory, method, candidate)
                 state = candidate
                 write_tables(directory, state)
                 save_summary()
-                print("Saved step {}/{}: step_seconds={:.2f}, elapsed_seconds={:.2f}, "
-                      "newton_iters={}, |res|={:.3e}, lambda_1={:.6e}, lambda_2={:.6e}, "
-                      "|dM|={:.3e}, |dE|={:.3e}".format(
-                    n + 1, args.steps, step_seconds, step_row["elapsed_seconds"], iterations,
-                    result["residual_norm"], lam1, lam2, row["mass_error"], row["energy_error"]), flush=True)
+                print_saved(step_row, args.steps)
             status = "completed"
         except (Exception, KeyboardInterrupt) as error:
             status = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"

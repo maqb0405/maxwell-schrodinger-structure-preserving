@@ -1,8 +1,6 @@
-"""Paper settings and saved meshes around the unchanged two-dimensional routines."""
-import copy
+"""Run Examples 5.1 and 5.2 on the supplied manuscript meshes."""
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import shutil
@@ -12,10 +10,9 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "source/two_dimensional"
 sys.path.insert(0, str(CODE / "Numerical_Tests"))
-import run_sine_initial_self as sine
-import run_revision_tests as original
-from run_example51_self import atomic_json, case_name, checkpoint_metadata, load_fields, save_csv
-from runners.orders import halving_pairs, halving_triples
+import run_example51 as sine
+import time_steps
+from field_io import atomic_json, case_name, checkpoint_metadata, save_csv
 
 
 def read_json(path):
@@ -39,19 +36,15 @@ def source_hashes():
     return {p.relative_to(CODE).as_posix(): digest(p) for p in CODE.rglob("*.py")}
 
 
-def prepare_sine(template, output, k, smoke):
-    config = copy.deepcopy(read_json(template / "configuration.json"))
+def prepare_sine(template, output, k):
+    from runners.convergence import COUNTS
+
+    config = read_json(template / "configuration.json")
     settings = config["settings"]
-    counts = [100, 200, 400, 800] if template.name == "gauss" else [100, 150, 200, 300, 400, 600, 800]
-    final_time = 1.0
-    if smoke:
-        final_time, counts = 0.02, [2, 4, 8]
-    settings.update(k=k, T=final_time, time_steps=[final_time / n for n in counts],
+    settings.update(k=k, T=1.0, time_steps=[1.0 / n for n in COUNTS],
                     source_sha256=source_hashes())
-    config.pop("base_directory", None)
-    config.pop("manuscript_sha256", None)
     config.update(python=sys.version, ngsolve=sine.ng.__version__, numpy=sine.np.__version__,
-                  smoke_test=smoke, archive="data/example51/" + template.name)
+                  archive="data/example51/" + template.name)
     output.mkdir(parents=True, exist_ok=False)
     shutil.copy2(str(template / "mesh.vol"), str(output / "mesh.vol"))
     if digest(output / "mesh.vol") != config["mesh_sha256"]:
@@ -60,119 +53,82 @@ def prepare_sine(template, output, k, smoke):
     return config
 
 
-def analyze51(output):
-    config = read_json(output / "configuration.json")
-    settings, mesh = config["settings"], load_mesh(output / "mesh.vol")
-    levels, k = settings["time_steps"], settings["k"]
-    h1 = sine.ng.H1(mesh, order=1, dirichlet=".*")
-    hc = sine.ng.HCurl(mesh, order=1, dirichlet=".*")
-    values, runs = {}, []
-    for dt in levels:
-        directory = output / case_name(k, dt)
-        final = directory / "final_fields.npz"
-        if not final.exists():
-            continue
-        saved = checkpoint_metadata(final)
-        assert saved["spec"]["mesh_sha256"] == config["mesh_sha256"]
-        summary = saved["summary"]
-        assert summary["status"] == "completed" and summary["final_time"] == settings["T"]
-        assert summary["dt"] == dt and summary["k"] == k
-        for row in saved["history"]:
-            for phase in ("prediction", "newton"):
-                assert row[phase]["converged"]
-                assert 0 <= row[phase]["residual_norm"] <= settings["newton_tolerance"]
-                assert 0 <= row[phase]["step_norm"] <= settings["newton_tolerance"]
-        save_csv(directory / "steps.csv", [
-            {key: value for key, value in row.items() if key not in ("prediction", "newton")}
-            for row in saved["history"]])
-        fields = tuple(sine.ng.GridFunction(space) for space in (h1, h1, hc, hc))
-        load_fields(final, fields)
-        values[dt] = fields
-        runs.append(summary)
-    differences, orders = [], []
-    for a, b in halving_pairs(levels):
-        if a not in values or b not in values:
-            continue
-        errors = sine.field_errors(values[a], values[b], mesh, 16)
-        differences.append(dict(k=k, coarse_dt=a, fine_dt=b,
-            **{"difference_" + name: errors["error_" + name] for name in ("psi", "A", "E")}))
-    by_step = {row["coarse_dt"]: row for row in differences}
-    for a, b, c in halving_triples(levels):
-        if a not in by_step or b not in by_step:
-            continue
-        orders.append(dict(k=k, dt1=a, dt2=b, dt3=c, **{
-            "rate_" + name: math.log2(by_step[a]["difference_" + name] /
-                                      by_step[b]["difference_" + name])
-            for name in ("psi", "A", "E")}))
-    atomic_json(output / "results.json", dict(completed_runs=len(runs), expected_runs=len(levels),
-                runs=runs, differences=differences, orders=orders,
-                error_formula="err_w(tau)=||w_tau(T)-w_(tau/2)(T)||_L2",
-                order_formula="rate_w(tau)=log2(err_w(tau)/err_w(tau/2))",
-                source_terms=False, reference_solution=None, enforce_invariants=True))
-    if differences:
-        save_csv(output / "differences.csv", differences)
-    if orders:
-        save_csv(output / "orders.csv", orders)
-    print("Self-convergence rates: " + json.dumps(orders), flush=True)
+def run51(args, output):
+    from runners.convergence import convergence, step_records
+    from runners.reference import compute
+    from runners.spatial import assemble
 
-
-def run51(args, output, gauss=False):
-    degrees = [2] if gauss else ([args.k] if args.k else [2, 3])
+    degrees = [args.k] if args.k else [2, 3]
     for k in degrees:
-        target = output if gauss else output / ("k%d" % k)
-        if args.analyze_only:
-            if not target.exists():
-                shutil.copytree(str(ROOT / "data/example51" / ("k%d" % k)), str(target))
-            analyze51(target)
-            continue
-        template = ROOT / "data/example51" / ("gauss" if gauss else "k%d" % k)
-        config = prepare_sine(template, target, k, args.smoke_test)
+        target = output / ("k%d" % k)
+        template = ROOT / "data/example51" / target.name
+        config = prepare_sine(template, target, k)
         settings = config["settings"]
         options = SimpleNamespace(k=k, output=str(target), T=settings["T"],
                                   tol=settings["newton_tolerance"], maxiter=settings["newton_limit"])
         mesh = load_mesh(target / "mesh.vol")
-        runner = sine
-        if gauss:
-            import run_sine_gauss_self as runner
         print("%d triangles; k=%d, p=1, T=%g, dt=%s; both multipliers ON" % (
             mesh.ne, k, options.T, settings["time_steps"]), flush=True)
         for dt in settings["time_steps"]:
-            runner.run_case(mesh, options, config, dt)
-            analyze51(target)
+            sine.run_case(mesh, options, config, dt)
+            case = target / case_name(k, dt)
+            saved = checkpoint_metadata(case / "final_fields.npz")
+            save_csv(case / "steps.csv", step_records(saved["history"]))
+
+    reference = output / "reference"
+    reference.mkdir()
+    assemble(mesh, reference)
+    compute(reference)
+    tables, change = convergence(output, degrees)
+    for k, rows in tables.items():
+        save_csv(output / ("table%d.csv" % (k - 1)), rows)
+    print("Largest change in rate with the finer reference: %.6g" % change)
     return 0
 
 
 def run52(args, output):
     import run_example52 as physical
     field_run = args.example == "52-fields"
-    template = ROOT / "data/example52" / ("fields" if field_run else "long_time")
-    config = copy.deepcopy(read_json(template / "configuration.json"))
-    options = SimpleNamespace(**config["options"])
+    newton_study = args.example == "52-newton"
+    template = ROOT / "data/example52" / ("fields" if field_run or newton_study else "long_time")
+    config = read_json(template / "configuration.json")
+    options = physical.run_options(config)
     if options.guess != "unconstrained":
         raise ValueError("Example 5.2 requires the recorded unconstrained prediction.")
+    if newton_study:
+        options.dt, options.snapshot_times = [0.1], None
     mesh_source = template / "mesh.vol"
-    if args.smoke_test:
-        options.T = 2 * options.dt[0]
-        options.snapshot_times = [0.0, options.T] if field_run else None
-        options.snapshot_points = 9
-        mesh_source = ROOT / "data/example52/long_time/mesh.vol"
     options.output = str(output)
     output.mkdir(parents=True, exist_ok=False)
     shutil.copy2(str(mesh_source), str(output / "mesh.vol"))
     mesh = load_mesh(output / "mesh.vol")
-    config.update(options=vars(options), smoke_test=args.smoke_test,
+    config.update(options=vars(options),
                   python=sys.version, ngsolve=sine.ng.__version__, numpy=sine.np.__version__,
                   source_sha256=source_hashes(), mesh_sha256=digest(output / "mesh.vol"))
-    config["mesh"]["elements"] = mesh.ne
+    if config["mesh"]["elements"] != mesh.ne:
+        raise ValueError("Unexpected Example 5.2 mesh")
+    if newton_study:
+        config.update(dt=0.1, s=[1, 2], k=2, p=1, T=options.T, elements=mesh.ne,
+                      initial_data="A(0) = s*A0; psi and E are unchanged.")
     atomic_json(output / "configuration.json", config)
-    initial = dict(exact_u_re=physical.psi0_re, exact_u_im=physical.psi0_im,
-                   exact_a=physical.A0, exact_e=physical.E0, V_func=physical.V0)
+    initial = physical.initial_data()
+    if newton_study:
+        for scale in (1, 2):
+            print("Example 5.2, tau=0.1, s=%d" % scale, flush=True)
+            initial["exact_a"] = physical.A0 if scale == 1 else lambda t: 2 * physical.A0(t)
+            folder = output / ("dt_0p1_s%d" % scale)
+            result, method = time_steps.run_one(mesh, initial, options, 2, 0.1, True,
+                                              str(folder), capture_snapshots=False)
+            if result["status"] != "completed":
+                raise RuntimeError("Incomplete Newton test: " + str(folder))
+            del method
+        return 0
     records = []
     for on in ([True] if field_run else [False, True]):
         name = "k2_dt1_repeat1_" + ("on" if on else "off")
         print("%d triangles; p=1, k=2, T=%g, dt=%g, multipliers=%s" % (
             mesh.ne, options.T, options.dt[0], on), flush=True)
-        record, _ = original.run_one(mesh, initial, False, options, 2, options.dt[0], on,
+        record, _ = time_steps.run_one(mesh, initial, options, 2, options.dt[0], on,
                                      str(output / name))
         record["directory"] = name
         records.append(record)
@@ -189,9 +145,9 @@ def run52(args, output):
 
 def run(args, output):
     sine.ng.SetNumThreads(1)
-    if args.example in ("51", "51-gauss"):
-        return run51(args, output, gauss=args.example == "51-gauss")
+    if args.example == "51":
+        return run51(args, output)
     if args.example == "52-interval":
         from runners import interval
-        return interval.run(output, smoke=args.smoke_test)
+        return interval.run(output)
     return run52(args, output)

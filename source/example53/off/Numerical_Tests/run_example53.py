@@ -1,7 +1,7 @@
 """
 Example 5.3: hydrogen-type oscillation without Lagrange multipliers.
 
-This script generates the data used by the Example 5.3 figures:
+The run without multipliers uses the same output schedule as the constrained run:
 - real and imaginary wave-function slices on z=0,
 - mass and energy histories,
 - zero multiplier columns for compatibility (multipliers are disabled).

@@ -1,1 +1,4 @@
+# The numerical programs validate archived source and mesh checksums byte for byte.
 * -text
+*.vol binary
+*.npz binary

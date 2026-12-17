@@ -11,10 +11,7 @@
       0.01,
       0.006666666666666667,
       0.005,
-      0.0033333333333333335,
-      0.0025,
-      0.0016666666666666668,
-      0.00125
+      0.0033333333333333335
     ],
     "newton_tolerance": 1e-10,
     "newton_limit": 60,
@@ -43,9 +40,5 @@
   "numpy": "1.21.6",
   "save_final_only": true,
   "initial_data": "psi=sin(pi*x/2)*sin(pi*y/2); A=(cos(pi*x/3)*sin(pi*y/2), sin(pi*x/2)*cos(pi*y/3)); E=0; V=0",
-  "interpretation": "Initial profiles only; no e^(-it/2) or cos(pi*t) evolution is imposed.",
-  "provenance": [
-    "provenance/base_configuration.json",
-    "provenance/supplement_configuration.json"
-  ]
+  "interpretation": "Initial profiles only; no e^(-it/2) or cos(pi*t) evolution is imposed."
 }

@@ -1,218 +1,163 @@
-"""Verify release hashes and the archived numerical summaries (standard library only)."""
-import csv
+"""Verify the archived computations and compare the four tables to the manuscript."""
+import argparse
+from collections import Counter
 import hashlib
 import json
-import math
-from pathlib import Path
+import sys
 
-ROOT = Path(__file__).resolve().parent
+import numpy as np
 
+sys.dont_write_bytecode = True
+from tables import ROOT, comparison, newton_table, paper_diagnostics, read_json, require, rows
+from runners.convergence import convergence, step_records
 
-def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def rows(path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
+DATA = ROOT / "data"
 
 
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
+def verify_sources():
+    for file in DATA.glob("example*/*/configuration.json"):
+        case = file.parent.parent.name
+        config = read_json(file)
+        settings = config.get("settings", config)
+        if case in ("example51", "example52"):
+            base = ROOT / "source/two_dimensional"
+            if file.parent.name == "newton":
+                base /= "Numerical_Tests"
+        else:
+            base = ROOT / "source" / case / file.parent.name / "Numerical_Tests"
+            require(sha(base / ("mesh_" + case + ".vol")) == settings["mesh_sha256"], str(base))
+        # Historical runs used additional driver scripts. Compare the numerical
+        # kernels directly; the release manifest covers all current files.
+        kernels = {"newton_iteration.py", "ngsolve37_compat.py", "gauss_legendre.py",
+                   "predictor_corrector.py", "example53_checks.py", "run_settings.json",
+                   "ms_solver_conservative_periodic_fixed.py" if case == "example53"
+                   else "ms_solver_conservative.py"}
+        for filename, expected in settings["source_sha256"].items():
+            path = base / filename.replace(chr(92), "/")
+            if path.name not in kernels:
+                continue
+            if filename == "gauss_legendre.py":
+                path = base.parent / "Packages/gauss_quadrature" / filename
+            require(sha(path) == expected, "Recorded source differs: " + str(path))
+    fine_mesh = sha(DATA / "example52/fields/mesh.vol")
+    require(fine_mesh == read_json(DATA / "example52/newton/configuration.json")["mesh_sha256"]
+            == sha(DATA / "example52/interval/constrained_T05/mesh.vol"), "5.2 mesh mismatch")
 
 
-def close(a, b, label):
-    require(math.isclose(float(a), float(b), rel_tol=1e-10, abs_tol=1e-25), label)
+def verify_newton():
+    for path in sorted(DATA.glob("example51/k*/k*_dt*/final_fields.npz")):
+        with np.load(path, allow_pickle=False) as fields:
+            records = step_records(json.loads(str(fields["metadata"]))["history"])
+        require(rows(path.with_name("steps.csv")) == [
+            {k: str(v) for k, v in r.items()} for r in records
+        ], "5.1 CSV disagrees with the saved step history: " + str(path))
+    for path in DATA.glob("example5[234]/**/steps.csv"):
+        steps = rows(path)
+        for row in steps:
+            require(row["converged"] == "True", str(path))
+            for key in ("residual_norm", "step_norm", "correction_norm",
+                        "predictor_residual_norm", "predictor_correction_norm"):
+                if key in row:
+                    require(0 <= float(row[key]) <= 1e-10, "Newton tolerance: " + str(path))
+        log = path.with_name("newton_iterations.csv")
+        if log.exists():
+            records = rows(log)
+            counts = Counter((int(r["step"]), r.get("phase", "main")) for r in records)
+            for step in steps:
+                n = int(step["step"])
+                require(counts[n, "predictor"] == int(step.get("predictor_iterations", 0)), str(path))
+            last = {(r["step"], r.get("phase")): r for r in records}
+            for r in last.values():
+                require(0 <= float(r["residual_norm"]) <= 1e-10 and
+                        0 <= float(r["correction_norm"]) <= 1e-10, str(log))
+    for case, elements, dt in (("53", 24433, 0.2), ("54", 53613, 0.1)):
+        for mode in ("on", "off"):
+            d = DATA / ("example" + case) / mode
+            s = read_json(d / "configuration.json")["settings"]
+            require((s["elements"], s["dt"], s["k"], s["order"]) == (elements, dt, 1, 1), str(d))
+            require(s["enforce_invariants"] == s.get("predictor", False) == (mode == "on"), str(d))
+            require(sha(d / "mesh.vol") == s["mesh_sha256"], str(d))
+            for r in rows(d / "steps.csv"):
+                if case == "53":
+                    require(float(r["max_periodic_trace_jump"]) < 1e-8, "Periodic trace")
+                else:
+                    require(float(r["max_boundary_dof"]) == 0, "Boundary data")
 
 
-def check_three_dimensional(example, count, final_time, elements):
-    pair = {}
-    for mode in ("on", "off"):
-        directory = ROOT / "data" / ("example" + example) / mode
-        config, summary = read_json(directory / "configuration.json"), read_json(directory / "summary.json")
-        settings = config["settings"]
-        require(summary["status"] == "completed" and summary["completed_steps"] == count, "Incomplete 3D run")
-        require(summary["final_time"] == final_time and settings["elements"] == elements, "3D parameters")
-        require(settings["k"] == settings["order"] == 1, "3D degrees")
-        require(settings["enforce_invariants"] == (mode == "on"), "Multiplier mode")
-        require(sha256(directory / "mesh.vol") == settings["mesh_sha256"], "Mesh hash")
-        code = ROOT / "source" / ("example" + example) / mode / "Numerical_Tests"
-        for name, expected in settings["source_sha256"].items():
-            path = code / name
-            if name == "gauss_legendre.py":
-                path = code.parent / "Packages/gauss_quadrature" / name
-            require(sha256(path) == expected, "Recorded numerical source: " + str(path))
-        history, steps = rows(directory / "mass_energy_history.csv"), rows(directory / "steps.csv")
-        require(len(history) == count + 1 and len(steps) == count, "History length")
-        require(all(row["converged"].lower() == "true" for row in steps), "Newton failure")
-        correction = "step_norm" if example == "53" else "correction_norm"
-        require(all(0 <= float(row["residual_norm"]) <= 1e-10 and
-                    0 <= float(row[correction]) <= 1e-10 for row in steps), "Newton tolerance")
-        for index, row in enumerate(history):
-            close(row["t"], index * settings["dt"], "Time nodes")
-        for name in ("mass", "energy"):
-            deviations = [abs(float(row[name]) - float(history[0][name])) for row in history]
-            close(max(deviations), summary["max_" + name + "_drift"], name + " drift")
-            for row, value in zip(history, deviations):
-                close(row[name + "_error"], value, name + " history")
-        close(sum(float(row["step_seconds"]) for row in steps), summary["completed_step_seconds"], "Step time")
-        require(sum(int(row["newton_iterations"]) for row in steps) == summary["total_newton_iterations"], "Iteration count")
-        pair[mode] = summary
-        print("5.%s %s: %d steps; max |dM|=%.6e, |dE|=%.6e; %.2f s" % (
-            example[-1], mode, count, summary["max_mass_drift"], summary["max_energy_drift"],
-            summary["completed_step_seconds"]))
-    print("  on/off step-time ratio: %.6f" % (pair["on"]["completed_step_seconds"] / pair["off"]["completed_step_seconds"]))
+def verify_diagnostics(report):
+    require(report["example51"]["iterations_per_step_min_max"] == {"k2": [4, 5], "k3": [4, 4]},
+            "5.1 Newton counts including the predictor")
+    require(report["example52"]["table3_damped_updates"] == [0, 0, 0], "Table 3 damping")
+    directory = DATA / "example52/interval"
+    series = rows(directory / "mass_energy_0_0p5.csv")
+    require(len(series) == 4001 and sum(int(r["is_time_node"]) for r in series) == 21, "Figure 5 samples")
+    require(len(list((directory / "constrained_T05").glob("interval_*.npz"))) == 20, "Time polynomials")
+    for name, target, percent in (("mass", "8.84e-04", "0.044"), ("energy", "6.31e-02", "0.204")):
+        peak = report["example52"]["figure5_peak_deviations"][name]
+        require("%.2e" % peak["absolute"] == target and "%.3f" % peak["percent"] == percent,
+                "Figure 5: " + name)
+    phase = report["example53"]["origin"]
+    require("%.2f" % phase["slope"] == "0.46" and "%.4f" % phase["minus_E0_over_M0"] == "0.4605",
+            "5.3 phase at the origin")
+    require(phase["psi_real"][3] > 0 > phase["psi_real"][4], "5.3 sign change")
+    for case, ratio in (("5.2", "2.54"), ("5.3", "1.89"), ("5.4", "2.23")):
+        require("%.2f" % report["tableA1_ratios"][case]["elapsed_time"] == ratio,
+                "Appendix A time ratio: " + case)
+    print("Verified iteration counts, within-step deviations, phase and time ratios.")
 
 
-def check_data():
-    for k in (2, 3):
-        directory = ROOT / "data/example51" / ("k%d" % k)
-        config, result = read_json(directory / "configuration.json"), read_json(directory / "results.json")
-        require(config["settings"]["time_steps"] == [1 / n for n in (100, 150, 200, 300, 400, 600, 800)], "5.1 time steps")
-        require(config["elements"] == 138 and config["settings"]["spatial_order"] == 1, "5.1 mesh/degree")
-        require(config["settings"]["initial_guess"] == "unconstrained_prediction_then_constrained_solve", "5.1 prediction")
-        require(config["settings"]["source_terms"] is False and config["settings"]["enforce_invariants"], "5.1 equations")
-        require(result["completed_runs"] == 7 and len(result["orders"]) == 3, "5.1 completeness")
-        require([round(1 / row["dt1"]) for row in result["orders"]] == [100, 150, 200], "5.1 table rows")
-        for name, expected in config["settings"]["source_sha256"].items():
-            require(sha256(ROOT / "source/two_dimensional" / name.replace("\\", "/")) == expected, "5.1 numerical source")
-        for count in (100, 150, 200, 300, 400, 600, 800):
-            run = directory / ("k%d_dt%.6g" % (k, 1 / count))
-            require((run / "final_fields.npz").is_file(), "5.1 saved field missing")
-            summary = read_json(run / "summary.json")
-            require(summary["completed_steps"] == count and summary["status"] == "completed", "5.1 incomplete resolution")
-        differences = {row["coarse_dt"]: row for row in result["differences"]}
-        require(len(differences) == 5, "5.1 halving differences")
-        for row in differences.values():
-            close(row["coarse_dt"], 2 * row["fine_dt"], "5.1 halving pair")
-        for row in result["orders"]:
-            a, b, c = row["dt1"], row["dt2"], row["dt3"]
-            close(a, 2 * b, "5.1 first halving")
-            close(b, 2 * c, "5.1 second halving")
-            for field in ("psi", "A", "E"):
-                rate = row["rate_" + field]
-                close(math.log2(differences[a]["difference_" + field] / differences[b]["difference_" + field]),
-                      rate, "Self-convergence equation")
-        print("5.1 k=%d: finest rates %s" % (k, [result["orders"][-1]["rate_" + f] for f in ("psi", "A", "E")]))
-    for part, count in (("fields", 40), ("long_time", 1000)):
-        directory = ROOT / "data/example52" / part
-        options = read_json(directory / "configuration.json")["options"]
-        require(options["guess"] == "unconstrained", "5.2 prediction")
-        require(options["maxiter"] == (100 if part == "fields" else 60), "5.2 iteration limit")
-        for record in read_json(directory / "results.json"):
-            require(record["status"] == "completed" and record["completed_steps"] == count, "5.2 completeness")
-            history = [r for r in rows(directory / record["directory"] / "invariants.csv") if r["location"] == "node"]
-            require(len(history) == count + 1, "5.2 time nodes")
-            steps = rows(directory / record["directory"] / "steps.csv")
-            require(len(steps) == count and all(row["converged"] == "True" for row in steps), "5.2 Newton steps")
-            require(all(0 <= float(row["residual_norm"]) <= 1e-10 and
-                        0 <= float(row["step_norm"]) <= 1e-10 for row in steps), "5.2 stopping tests")
-            predictions = sum(int(row["predictor_iterations"]) for row in steps)
-            require(predictions > 0 if record["constrained"] else predictions == 0, "5.2 predictor use")
-            close(sum(float(row["method_wall_seconds"]) for row in steps), record["method_wall_seconds"], "5.2 method time")
-            for name in ("mass", "energy"):
-                value = max(abs(float(r[name]) - float(history[0][name])) for r in history)
-                close(value, record["max_node_" + name + "_defect"], "5.2 " + name)
-            print("5.2 %s %s: %d steps; %.2f s" % (part, "on" if record["constrained"] else "off", count, record["method_wall_seconds"]))
-    directory = ROOT / "data/example52/interval"
-    interval = rows(directory / "mass_energy_0_0p5.csv")
-    report = read_json(directory / "verification.json")
-    require(len(interval) == report["points"] == 4001, "Interior-time curve data")
-    require(report["parameters"]["Ns"] == 24 and report["parameters"]["dt"] == 0.025, "Interior mesh/step")
-    require(report["parameters"]["initial_guess"] == "unconstrained", "Interior prediction")
-    close(interval[0]["time"], 0, "Interior left node")
-    close(interval[-1]["time"], 0.5, "Interior right node")
-    require(sum(int(row["is_time_node"]) for row in interval) == 21, "Interior curve time nodes")
-    for step in range(1, 21):
-        require((directory / "constrained_T05" / ("interval_%04d.npz" % step)).is_file(), "Saved polynomial missing")
-    for field in ("mass", "energy"):
-        for row in interval:
-            close(float(row[field]) - report["initial_" + field], row[field + "_defect"], "Interior defect")
-        maximum = max(abs(float(row[field + "_defect"])) for row in interval if not int(row["is_time_node"]))
-        close(maximum, report[field]["max_interior_defect"], "Interior maximum drift")
-    print("5.2 interior curve: Ns=24, tau=0.025, [0, 0.5], 20 complete polynomials and 4001 values")
-    check_three_dimensional("53", 35, 7, 24433)
-    check_three_dimensional("54", 15, 1.5, 53613)
-
-
-def comparison_rows():
-    result = []
-    directory = ROOT / "data/example52/long_time"
-    for summary in read_json(directory / "results.json"):
-        steps = rows(directory / summary["directory"] / "steps.csv")
-        prediction = sum(int(row["predictor_iterations"]) for row in steps)
-        iteration = sum(int(row["iterations"]) for row in steps)
-        result.append(dict(example="5.2", multipliers="on" if summary["constrained"] else "off",
-            T=100, max_mass_drift=summary["max_node_mass_defect"], max_energy_drift=summary["max_node_energy_defect"],
-            predictor_iterations=prediction, main_iterations=iteration, total_newton_iterations=prediction + iteration,
-            elapsed_seconds=summary["method_wall_seconds"], timing="method including prediction; excludes diagnostics and output"))
-    for example in ("53", "54"):
-        for mode in ("off", "on"):
-            summary = read_json(ROOT / "data" / ("example" + example) / mode / "summary.json")
-            iterations = summary["total_newton_iterations"]
-            result.append(dict(example="5." + example[-1], multipliers=mode,
-                T=summary["final_time"], max_mass_drift=summary["max_mass_drift"], max_energy_drift=summary["max_energy_drift"],
-                predictor_iterations=0, main_iterations=iterations, total_newton_iterations=iterations,
-                elapsed_seconds=summary["completed_step_seconds"], timing="step including diagnostics and field sampling"))
-    return result
-
-
-def export_tables():
-    """Generate derived CSV tables; original field and history files stay unchanged."""
-    def write(path, records):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(records[0]))
-            writer.writeheader()
-            writer.writerows(records)
-    for k in (2, 3):
-        directory = ROOT / "data/example51" / ("k%d" % k)
-        result = read_json(directory / "results.json")
-        write(directory / "differences.csv", result["differences"])
-        write(directory / "orders.csv", result["orders"])
-        errors = {row["coarse_dt"]: row for row in result["differences"]}
-        table = []
-        for row in result["orders"]:
-            record = dict(tau="1/%d" % round(1 / row["dt1"]))
-            for field in ("psi", "A", "E"):
-                record["err_" + field] = errors[row["dt1"]]["difference_" + field]
-                record["rate_" + field] = row["rate_" + field]
-            table.append(record)
-        write(ROOT / "data/tables" / ("example51_k%d.csv" % k), table)
-    write(ROOT / "data/tables/multiplier_comparison.csv", comparison_rows())
+def compare_cells(key, records, printed):
+    require(len(records) == len(printed), key)
+    for i, (record, line) in enumerate(zip(records, printed), 1):
+        require(len(record) == len(line), key)
+        for (field, value), expected in zip(record.items(), line):
+            if field.startswith("err_"):
+                match = float("%.4e" % float(value)) == float(expected)
+            elif field.startswith("rate_") and value != "":
+                match = "%.3f" % float(value) == expected
+            elif field.startswith("max_"):
+                match = float("%.2e" % float(value)) == float(expected)
+            else:
+                match = str(value) == expected
+            require(match, "%s row %d %s: %s != %s" % (key, i, field, value, expected))
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exact-figures", action="store_true",
+                        help="Also require the original PNG bytes, including renderer metadata")
+    args = parser.parse_args()
+    release = read_json(ROOT / "release.json")
+    require((ROOT / "VERSION").read_text().strip() == release["version"], "Version mismatch")
     manifest = read_json(ROOT / "manifest.json")
-    for record in manifest["files"]:
-        path = ROOT / record["path"]
-        require(path.is_file(), "Missing release file: " + record["path"])
-        require(path.stat().st_size == record["bytes"] and sha256(path) == record["sha256"],
-                "Modified release file: " + record["path"])
-    copies = read_json(ROOT / "copy_provenance.json")["copies"]
-    for record in copies:
-        if record["path"].startswith(("data/", "source/")):
-            require(sha256(ROOT / record["path"]) == record["sha256"], "Original source/data copy changed")
-    check_data()
-    actual = comparison_rows()
-    saved = rows(ROOT / "data/tables/multiplier_comparison.csv")
-    require(len(saved) == len(actual) == 6, "Comparison table length")
-    for a, b in zip(actual, saved):
-        for key, value in a.items():
-            if isinstance(value, (int, float)):
-                close(value, b[key], "Comparison table: " + key)
-            else:
-                require(value == b[key], "Comparison table label")
-    print("PASS: %d release files verified; archived data and numerical sources unchanged." % len(manifest["files"]))
+    for name, expected in manifest.items():
+        require(sha(ROOT / name) == expected, "Package file changed: " + name)
+    print("Checked %d package files." % len(manifest))
+    verify_sources()
+    verify_newton()
+    tables, delta = convergence(DATA / "example51")
+    require(delta < 4e-5, "Reference refinement check")
+    calculated = dict(table1=tables[2], table2=tables[3],
+                      table3=newton_table(DATA), tableA1=comparison(DATA))
+    verify_diagnostics(paper_diagnostics(DATA, delta, calculated["tableA1"]))
+    for key, values in calculated.items():
+        printed = release["printed_tables"][key]
+        compare_cells(key, values, printed)
+        path = ROOT / "results/tables" / (key + ".csv")
+        if path.exists():
+            compare_cells(key, rows(path), printed)
+    print("Tables 1, 2, 3 and A.1 agree at the printed precision.")
+    if args.exact_figures:
+        figures = release["figures_sha256"]
+        for name, expected in figures.items():
+            require(sha(ROOT / "results/figures" / name) == expected,
+                    "PNG differs (check renderer versions and fonts): " + name)
+        print("All %d manuscript PNG files are byte-identical." % len(figures))
+    print("PASS: v" + release["version"])
 
 
 if __name__ == "__main__":

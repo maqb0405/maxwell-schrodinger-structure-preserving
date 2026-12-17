@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import shutil
 import sys
-from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "source/two_dimensional"
@@ -17,9 +16,9 @@ DT, STEPS, POINTS = 0.025, 20, 201
 for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[variable] = "1"
 sys.path.insert(0, str(CODE / "Numerical_Tests"))
-import run_revision_tests as original
+import time_steps
 import run_example52 as problem
-from revision_diagnostics import current_fields, invariants
+from field_diagnostics import current_fields, invariants
 import ngsolve as ng
 import numpy as np
 
@@ -53,13 +52,8 @@ def load_mesh(path):
         os.chdir(previous)
 
 
-def initial_data():
-    return dict(exact_u_re=problem.psi0_re, exact_u_im=problem.psi0_im,
-                exact_a=problem.A0, exact_e=problem.E0, V_func=problem.V0)
-
-
 def capture_class(directory):
-    class CaptureIntervals(original.MSGaussConservative):
+    class CaptureIntervals(time_steps.MSGaussConservative):
         def _extrapolate_to_step_end(self):
             step = getattr(self, "captured_steps", 0) + 1
             assert self.enforce_invariants and self._step_converged and self.k == 2
@@ -86,40 +80,36 @@ def capture_class(directory):
     return CaptureIntervals
 
 
-def run(output, smoke=False):
+def run(output):
     output = Path(output)
     config = read_json(SOURCE / "configuration.json")
-    options = SimpleNamespace(**config["options"])
+    options = problem.run_options(config)
     assert (options.order, options.k, options.dt, options.tol, options.maxiter, options.guess) == (
         1, [2], [DT], 1e-10, 100, "unconstrained")
     names = ("run_example52.py", "ms_solver_conservative.py", "newton_iteration.py",
-             "run_revision_tests.py", "revision_diagnostics.py", "ngsolve37_compat.py")
+             "time_steps.py", "field_diagnostics.py", "ngsolve37_compat.py")
     hashes = {"Numerical_Tests/" + name: sha256(CODE / "Numerical_Tests" / name) for name in names}
     hashes["Packages/gauss_quadrature/gauss_legendre.py"] = sha256(CODE / "Packages/gauss_quadrature/gauss_legendre.py")
+    manifest = read_json(ROOT / "manifest.json")
     for name, value in hashes.items():
-        if config["source_sha256"][name] != value:
-            raise ValueError("Numerical source differs from the recorded 5.2 run: " + name)
-    steps = 2 if smoke else STEPS
-    options.T, options.snapshot_times, options.no_snapshots = steps * DT, None, True
+        if manifest["source/two_dimensional/" + name] != value:
+            raise ValueError("Numerical source differs from the packaged source: " + name)
+    steps = STEPS
+    options.T, options.snapshot_times = steps * DT, None
     options.output = str(output)
     ng.SetNumThreads(options.threads)
-    mesh_source = ROOT / "data/example52/long_time/mesh.vol" if smoke else SOURCE / "mesh.vol"
+    mesh_source = SOURCE / "mesh.vol"
     mesh = load_mesh(mesh_source)
-    assert mesh.ne == (138 if smoke else 1346)
+    assert mesh.ne == 1346
     output.mkdir(parents=True, exist_ok=False)
     directory = output / "constrained_T05"
     metadata = dict(replay_options=vars(options), source_sha256=hashes,
-        mesh_sha256=sha256(mesh_source), elements=mesh.ne, smoke_test=smoke,
+        mesh_sha256=sha256(mesh_source), elements=mesh.ne,
         points_per_interval=POINTS, python=sys.version, ngsolve=ng.__version__, numpy=np.__version__,
         note="Unconstrained prediction retained. Full time polynomials are exported before each step-end update.")
-    original.write_json(str(output / "configuration.json"), metadata)
-    method_class = original.MSGaussConservative
-    try:
-        original.MSGaussConservative = capture_class(directory)
-        summary, _ = original.run_one(mesh, initial_data(), False, options, 2, DT, True,
-                                     str(directory), capture_snapshots=False)
-    finally:
-        original.MSGaussConservative = method_class
+    time_steps.write_json(str(output / "configuration.json"), metadata)
+    summary, _ = time_steps.run_one(mesh, problem.initial_data(), options, 2, DT, True, str(directory),
+                                    capture_snapshots=False, method_class=capture_class(directory))
     if summary["status"] != "completed" or summary["completed_steps"] != steps:
         raise RuntimeError("Interval calculation did not complete: " + str(summary))
     shutil.copy2(str(mesh_source), str(directory / "mesh.vol"))
@@ -137,8 +127,8 @@ def postprocess(output):
     assert sha256(directory / "mesh.vol") == config["mesh_sha256"]
     ng.SetNumThreads(config["replay_options"]["threads"])
     mesh = load_mesh(directory / "mesh.vol")
-    method = original.MSGaussConservative(mesh=mesh, order=1, k=2, dt=DT, N_T=steps,
-        enforce_invariants=True, newton_tol=1e-10, newton_maxiter=100, **initial_data())
+    method = time_steps.MSGaussConservative(mesh=mesh, order=1, k=2, dt=DT, N_T=steps,
+        enforce_invariants=True, newton_tol=1e-10, newton_maxiter=100, **problem.initial_data())
     fields = tuple(ng.GridFunction(space) for space in
                    (method.fes_h1, method.fes_h1, method.fes_hc, method.fes_hc))
     current = read_csv(directory / "invariants.csv")
@@ -175,9 +165,9 @@ def postprocess(output):
                 is_time_node=int(index in (0, POINTS - 1))))
         previous_right = [field.vec.FV().NumPy().copy() for field in fields]
     assert len(records) == steps * (POINTS - 1) + 1
-    filename = "mass_energy_smoke.csv" if config.get("smoke_test") else "mass_energy_0_0p5.csv"
+    filename = "mass_energy_0_0p5.csv"
     write_csv(output / filename, records)
-    report = dict(parameters=dict(Ns=8 if config.get("smoke_test") else 24,
+    report = dict(parameters=dict(Ns=24,
         triangles=mesh.ne, p=1, k=2, dt=DT, T=steps * DT, constrained=True,
         newton_tolerance=1e-10, newton_maxiter=100, initial_guess="unconstrained"),
         points=len(records), initial_mass=summary["initial_mass"], initial_energy=summary["initial_energy"],
@@ -188,13 +178,13 @@ def postprocess(output):
         report[name] = dict(minimum=min(row[name] for row in records), maximum=max(row[name] for row in records),
             max_interior_defect=max(abs(row[name + "_defect"]) for row in records if not row["is_time_node"]),
             max_node_defect=max(abs(row[name + "_defect"]) for row in records if row["is_time_node"]))
-    original.write_json(str(output / "verification.json"), report)
+    time_steps.write_json(str(output / "verification.json"), report)
     print("Saved %d values from %d time polynomials to %s" % (len(records), steps, output), flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "runs/52-interval")
+    parser.add_argument("--output", type=Path, default=ROOT / "runs/example52/interval")
     parser.add_argument("--postprocess", action="store_true")
     args = parser.parse_args()
     output = args.output.resolve()

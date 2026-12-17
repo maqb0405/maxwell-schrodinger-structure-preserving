@@ -1,4 +1,4 @@
-"""Output, restart and equal-scope timing for corrected Example 5.4 ON/OFF runs."""
+"""Output, restart and timing for corrected Example 5.4 with a Newton predictor."""
 import argparse
 from contextlib import contextmanager
 import csv
@@ -14,6 +14,7 @@ import time
 
 import ngsolve as ng
 import numpy as np
+from predictor_corrector import PHASE_COLUMNS, phase_totals, print_saved, solve_stages, write_iterations
 
 FIELD_NAMES = ("psi_re", "psi_im", "A", "E")
 
@@ -168,12 +169,8 @@ def write_tables(directory, state):
                 "step_norm", "correction_norm", "convergence_reason",
                 "solve_seconds", "method_seconds", "step_seconds", "elapsed_seconds",
                 "lambda_1", "lambda_2", "mass", "energy", "mass_error", "energy_error",
-                "max_boundary_dof"])
-    rows = [dict(item, step=step["step"], t=step["t"])
-            for step in state["steps"] for item in step["newton_history"]]
-    atomic_csv(directory / "newton_iterations.csv", rows,
-               ["step", "t", "iteration", "residual_norm", "correction_norm",
-                "step_norm", "alpha", "accepted"])
+                "max_boundary_dof"] + PHASE_COLUMNS)
+    write_iterations(directory, state["steps"], atomic_csv)
 
 
 def snapshot(case, directory, method, n):
@@ -201,14 +198,13 @@ def measure(case, method, n, initial=None):
 
 
 def run(case, argv=None):
-    parser = argparse.ArgumentParser(description="Corrected Example 5.4, k=1; paired ON/OFF computation")
+    parser = argparse.ArgumentParser(description="Corrected Example 5.4, k=1, with unconstrained prediction")
     parser.add_argument("--steps", type=int, default=int(round(case.T / case.DT)),
                         help="Total target steps, including completed steps (default: 15)")
     parser.add_argument("--output", default=case.OUTPUT_DIR)
     parser.add_argument("--mesh", help="Optional input mesh; its hash must match the supplied mesh")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--check-only", action="store_true", help="Check mesh and spaces; no time integration")
-    parser.add_argument("--smoke-test", action="store_true", help="Small mesh only; not paper data")
     args = parser.parse_args(argv)
     if not 1 <= args.steps <= int(round(case.T / case.DT)):
         parser.error("steps must be between 1 and 15")
@@ -230,12 +226,7 @@ def execute(case, args, directory):
     start = time.perf_counter()
     root = Path(case.ROOT)
     state, vectors = load_checkpoint(directory) if args.resume else (None, None)
-    smoke = state["settings"]["smoke_test"] if state else args.smoke_test
-    if args.smoke_test and not smoke:
-        raise ValueError("Cannot resume production data in smoke-test mode")
-    if smoke and args.steps > 5:
-        raise ValueError("Smoke tests are limited to five steps")
-    supplied = root / ("mesh_smoke_test.vol" if smoke else "mesh_example54.vol")
+    supplied = root / "mesh_example54.vol"
     with (root / "mesh_manifest.json").open(encoding="utf-8") as stream:
         manifest = json.load(stream)[supplied.name]
     if sha256(supplied) != manifest["sha256"]:
@@ -256,20 +247,20 @@ def execute(case, args, directory):
     if mesh.ne != manifest["elements"]:
         raise ValueError("Mesh element count differs from the manifest")
     enforce = case.ENFORCE_INVARIANTS
-    phase = "constrained" if enforce else "unconstrained"
     settings = dict(dt=case.DT, k=case.K, order=case.ORDER, final_time=case.T,
                     half_width=case.L, shift=case.SHIFT, kappa=case.KAPPA,
-                    maxh=4.0 if smoke else case.MAXH, sample_count=case.SAMPLE_COUNT,
+                    maxh=case.MAXH, sample_count=case.SAMPLE_COUNT,
                     snapshot_steps=sorted(set(case.SNAPSHOT_STEPS) | {int(round(case.T / case.DT))}),
-                    elements=mesh.ne, mesh_sha256=sha256(mesh_path), smoke_test=bool(smoke),
+                    elements=mesh.ne, mesh_sha256=sha256(mesh_path),
                     boundary="homogeneous H1 and tangential HCurl; projected initial boundary dofs",
                     newton_tolerance=1e-10, newton_limit=60, bonus_intorder=2 * case.ORDER + 4,
-                    enforce_invariants=enforce, guess="constant", predictor=False,
+                    enforce_invariants=enforce, guess="unconstrained_prediction", predictor=True,
                     newton_stopping="residual_and_update_as_example52",
                     energy_quadrature_order=2 * case.ORDER + 4,
                     ngsolve_version=ng.__version__, source_sha256={})
     for name in ("run_example54.py", "ms_solver_conservative.py", "newton_iteration.py",
-                 "example54_runtime.py", "ngsolve37_compat.py", "run_settings.json", "mesh_manifest.json"):
+                 "example54_runtime.py", "predictor_corrector.py", "ngsolve37_compat.py",
+                 "run_settings.json", "mesh_manifest.json"):
         settings["source_sha256"][name] = sha256(root / name)
     settings["source_sha256"]["gauss_legendre.py"] = sha256(
         root.parent / "Packages" / "gauss_quadrature" / "gauss_legendre.py")
@@ -319,7 +310,7 @@ def execute(case, args, directory):
             str(directory / "events.jsonl"), "a", encoding="utf-8") as events:
         sys.stdout = Tee(console, log)
 
-        def record(n, event, **values):
+        def record(n, phase, event, **values):
             item = dict(step=n, phase=phase, event=event, wall_timestamp=time.time(),
                         session_seconds=time.perf_counter() - start,
                         memory=memory_usage(), **values)
@@ -342,13 +333,13 @@ def execute(case, args, directory):
                            max_energy_drift=max(row["energy_error"] for row in state["history"]),
                            max_abs_lambda1=max([row["abs_lambda_1"] for row in state["steps"]] or [0]),
                            max_abs_lambda2=max([row["abs_lambda_2"] for row in state["steps"]] or [0]),
-                           note="Direct {} computation; no prediction. ".format(phase) +
+                           note="An unconstrained prediction initializes each constrained solve. "
                                 "Method time includes equation construction, Newton iteration and field updates. "
                                 "Step time additionally includes invariants, boundary checks and scheduled density output. "
                                 "Both exclude initialization, checkpoint/CSV/summary writes and final step printing. "
                                 "Sums include completed steps across restarts. Session wall time is only this invocation. "
-                                "Failed attempts are logged but excluded from completed-step totals. "
-                                "OFF multiplier zeros are placeholders: multiplier unknowns and equations are removed.")
+                                "Failed attempts are logged but excluded from completed-step totals.")
+            summary.update(phase_totals(state["steps"]))
             if state["completed_steps"] == 0:
                 for key in ("max_mass_drift", "max_energy_drift", "max_abs_lambda1", "max_abs_lambda2"):
                     summary[key] = None
@@ -363,24 +354,13 @@ def execute(case, args, directory):
         try:
             print("Example 5.4: {} elements; k={}, order={}, dt={}, target T={}".format(
                 mesh.ne, case.K, case.ORDER, case.DT, args.steps * case.DT), flush=True)
-            print("Direct {} computation; residual and update <= 1e-10; no predictor.".format(phase), flush=True)
-            print("Smoke test: {}. Resuming at step {}.".format(smoke, state["completed_steps"]), flush=True)
+            print("Unconstrained predictor + constrained corrector; residual and update <= 1e-10 in both.", flush=True)
+            print("Starting at step {}.".format(state["completed_steps"]), flush=True)
             save_summary()
             for n in range(state["completed_steps"], args.steps):
                 started = time.perf_counter()
-                method._set_initial_guess_constant()
-                form = method._build_form(n * case.DT)
-                record(n + 1, "newton_started")
-                print("  Step {} {}: newton_started".format(n + 1, phase), flush=True)
-                ok, iterations = method._newton_solve(form)
-                result = method.last_newton_result
-                record(n + 1, "newton_finished", converged=ok, iterations=iterations,
-                       residual_norm=result["residual_norm"], step_norm=result["step_norm"],
-                       newton_history=result["history"])
-                del form
+                phases = solve_stages(method, n * case.DT, n + 1, record)
                 solved = time.perf_counter()
-                if not ok:
-                    raise RuntimeError("{} step failed: {}".format(phase, result["reason"]))
                 lam1, lam2 = case.get_lagrange_multipliers(method)
                 if not np.isfinite([lam1, lam2]).all():
                     raise ValueError("Nonfinite multipliers")
@@ -391,28 +371,19 @@ def execute(case, args, directory):
                 if n + 1 in settings["snapshot_steps"]:
                     snapshot(case, directory, method, n + 1)
                 step_seconds = time.perf_counter() - started
-                correction = result["history"][-1]["correction_norm"] if result["history"] else 0.0
-                step_row = dict(row, step=n + 1, converged=True, newton_iterations=iterations,
-                    residual_norm=result["residual_norm"], step_norm=result["step_norm"],
-                    correction_norm=correction, convergence_reason=result["reason"],
+                step_row = dict(row, step=n + 1, converged=True,
                     solve_seconds=solved - started, method_seconds=method_seconds,
                     step_seconds=step_seconds,
                     elapsed_seconds=sum(old["step_seconds"] for old in state["steps"]) + step_seconds,
                     lambda_1=lam1, lambda_2=lam2, abs_lambda_1=abs(lam1), abs_lambda_2=abs(lam2),
-                    max_boundary_dof=max(boundary.values()), newton_history=result["history"])
+                    max_boundary_dof=max(boundary.values()), **phases)
                 candidate = dict(state, completed_steps=n + 1,
                                  history=state["history"] + [row], steps=state["steps"] + [step_row])
                 save_checkpoint(directory, method, candidate)
                 state = candidate
                 write_tables(directory, state)
                 save_summary()
-                print("Saved step {}/{}: step_seconds={:.2f}, elapsed_seconds={:.2f}, "
-                      "newton_iters={}, |res|={:.3e}, |update|={:.3e}, "
-                      "lambda_1={:.6e}, lambda_2={:.6e}, M={:.12e}, E={:.12e}, "
-                      "|dM|={:.3e}, |dE|={:.3e}".format(
-                    n + 1, args.steps, step_seconds, step_row["elapsed_seconds"], iterations,
-                    result["residual_norm"], result["step_norm"], lam1, lam2,
-                    row["mass"], row["energy"], row["mass_error"], row["energy_error"]), flush=True)
+                print_saved(step_row, args.steps)
             status = "completed"
         except (Exception, KeyboardInterrupt) as error:
             status = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"

@@ -1,4 +1,4 @@
-"""Corrected Example 5.4; the ON/OFF packages differ only in run_settings.json."""
+"""Corrected Example 5.4 with an unconstrained guess for each constrained step."""
 
 import csv
 import json
@@ -34,8 +34,9 @@ with open(os.path.join(ROOT, "run_settings.json"), encoding="utf-8") as stream:
 if set(SETTINGS) != {"enforce_invariants"} or type(SETTINGS["enforce_invariants"]) is not bool:
     raise ValueError("run_settings.json must contain one boolean: enforce_invariants")
 ENFORCE_INVARIANTS = SETTINGS["enforce_invariants"]
-OUTPUT_DIR = os.path.join(ROOT, "example54_corrected_k1" +
-                          ("_outputs" if ENFORCE_INVARIANTS else "_unconstrained_outputs"))
+if not ENFORCE_INVARIANTS:
+    raise ValueError("This package requires the constrained corrector to be enabled")
+OUTPUT_DIR = os.path.join(ROOT, "example54_k1_predictor_outputs")
 
 
 def make_mesh(half_width, maxh):

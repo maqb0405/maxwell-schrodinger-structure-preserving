@@ -1,0 +1,4 @@
+tau,s,total_iterations,mean_per_step,maximum_per_step
+0.025,1,262,6.55,7
+0.1,1,76,7.60,9
+0.1,2,85,8.50,9
