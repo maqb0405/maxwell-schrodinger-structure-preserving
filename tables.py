@@ -62,6 +62,10 @@ def newton_table(data):
     case = data / "example52"
     cfg = read_json(case / "newton/configuration.json")
     require((cfg["s"], cfg["elements"], cfg["dt"]) == ([1, 2], 1346, 0.1), "Table 3 settings")
+    limits = {
+        "fields": read_json(case / "fields/configuration.json")["options"]["maxiter"],
+        "newton": cfg["max_iterations_per_phase"] if "max_iterations_per_phase" in cfg else cfg["options"]["maxiter"],
+    }
     table = []
     for dt, scale, path in ((0.025, 1, "fields/k2_dt1_repeat1_on"),
                             (0.1, 1, "newton/dt_0p1_s1"), (0.1, 2, "newton/dt_0p1_s2")):
@@ -69,7 +73,8 @@ def newton_table(data):
         s = read_json(directory / "summary.json")
         require(s["status"] == "completed" and s["dt"] == dt and s["T"] == 1 and
                 s["k"] == 2 and s["space_order"] == 1 and s["constrained"] and
-                s["newton_tolerance"] == 1e-10 and s["newton_limit"] == 100, str(directory))
+                s["newton_tolerance"] == 1e-10 and s["newton_limit"] == limits[directory.parent.name],
+                str(directory))
         _, counts = newton_counts(directory, round(1 / dt), True, True)
         table.append(dict(tau=dt, s=scale, total_iterations=sum(counts),
                           mean_per_step="%.2f" % (sum(counts) / len(counts)),

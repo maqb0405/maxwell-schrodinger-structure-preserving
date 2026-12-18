@@ -54,7 +54,8 @@ python run.py 53 --mode on --resume --steps 35
 All examples use spatial degree 1. Each constrained step starts from the previous
 accepted fields, predicts without multipliers, then uses the predicted fields
 and zero multipliers to start the constrained Newton iteration. Only the corrected
-solution advances in time. Both Newton tolerances are 1e-10 (1e-12 for `52-long`).
+solution advances in time. New runs allow up to 60 Newton iterations per phase.
+Both Newton tolerances are 1e-10 (1e-12 for `52-long`).
 Totals include prediction. The "Without" rows are independent runs.
 Table A.1 uses method time for 5.2 and step time including diagnostics and sampling
 for 5.3-5.4. Both modes retain the same sampling schedule for timing. Only the

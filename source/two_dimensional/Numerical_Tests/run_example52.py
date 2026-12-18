@@ -10,10 +10,10 @@ from ngsolve import CF, sin, sqrt, x, y
 
 
 def run_options(config):
-    """Use only the settings needed by the manuscript runs."""
-    keys = ("T", "dt", "order", "k", "tol", "maxiter", "guess", "threads",
+    """Use the same per-phase Newton limit for all Example 5.2 reruns."""
+    keys = ("T", "dt", "order", "k", "tol", "guess", "threads",
             "bonus_intorder", "samples", "diagnostic_order", "snapshot_points", "snapshot_times")
-    return SimpleNamespace(**{key: config["options"][key] for key in keys})
+    return SimpleNamespace(maxiter=60, **{key: config["options"][key] for key in keys})
 
 
 def initial_data():

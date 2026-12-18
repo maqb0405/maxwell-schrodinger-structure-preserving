@@ -84,8 +84,8 @@ def run(output):
     output = Path(output)
     config = read_json(SOURCE / "configuration.json")
     options = problem.run_options(config)
-    assert (options.order, options.k, options.dt, options.tol, options.maxiter, options.guess) == (
-        1, [2], [DT], 1e-10, 100, "unconstrained")
+    assert (options.order, options.k, options.dt, options.tol, options.guess) == (
+        1, [2], [DT], 1e-10, "unconstrained")
     names = ("run_example52.py", "ms_solver_conservative.py", "newton_iteration.py",
              "time_steps.py", "field_diagnostics.py", "ngsolve37_compat.py")
     hashes = {"Numerical_Tests/" + name: sha256(CODE / "Numerical_Tests" / name) for name in names}
@@ -125,10 +125,12 @@ def postprocess(output):
     steps = summary["completed_steps"]
     assert summary["status"] == "completed"
     assert sha256(directory / "mesh.vol") == config["mesh_sha256"]
-    ng.SetNumThreads(config["replay_options"]["threads"])
+    options = config["replay_options"]
+    assert summary["newton_limit"] == options["maxiter"]
+    ng.SetNumThreads(options["threads"])
     mesh = load_mesh(directory / "mesh.vol")
     method = time_steps.MSGaussConservative(mesh=mesh, order=1, k=2, dt=DT, N_T=steps,
-        enforce_invariants=True, newton_tol=1e-10, newton_maxiter=100, **problem.initial_data())
+        enforce_invariants=True, newton_tol=1e-10, newton_maxiter=options["maxiter"], **problem.initial_data())
     fields = tuple(ng.GridFunction(space) for space in
                    (method.fes_h1, method.fes_h1, method.fes_hc, method.fes_hc))
     current = read_csv(directory / "invariants.csv")
@@ -169,7 +171,7 @@ def postprocess(output):
     write_csv(output / filename, records)
     report = dict(parameters=dict(Ns=24,
         triangles=mesh.ne, p=1, k=2, dt=DT, T=steps * DT, constrained=True,
-        newton_tolerance=1e-10, newton_maxiter=100, initial_guess="unconstrained"),
+        newton_tolerance=1e-10, newton_maxiter=options["maxiter"], initial_guess="unconstrained"),
         points=len(records), initial_mass=summary["initial_mass"], initial_energy=summary["initial_energy"],
         maximum_field_continuity_error=max_continuity, maximum_polynomial_history_error=max_history,
         maximum_quadrature_gap_at_check_points=max_quadrature_gap,
