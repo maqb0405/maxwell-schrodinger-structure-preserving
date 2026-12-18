@@ -55,14 +55,22 @@ def verify_newton():
         require(rows(path.with_name("steps.csv")) == [
             {k: str(v) for k, v in r.items()} for r in records
         ], "5.1 CSV disagrees with the saved step history: " + str(path))
+    long_time = DATA / "example52/long_time"
+    long_config = read_json(long_time / "configuration.json")
+    require(long_config["options"]["tol"] == 1e-12, "5.2 long-time Newton tolerance")
+    require(sha(long_time / "mesh.vol") == long_config["mesh_sha256"], "5.2 long-time mesh")
     for path in DATA.glob("example5[234]/**/steps.csv"):
+        tol = 1e-10
+        if path.parent.parent == long_time:
+            tol = long_config["options"]["tol"]
+            require(read_json(path.with_name("summary.json"))["newton_tolerance"] == tol, str(path))
         steps = rows(path)
         for row in steps:
             require(row["converged"] == "True", str(path))
             for key in ("residual_norm", "step_norm", "correction_norm",
                         "predictor_residual_norm", "predictor_correction_norm"):
                 if key in row:
-                    require(0 <= float(row[key]) <= 1e-10, "Newton tolerance: " + str(path))
+                    require(0 <= float(row[key]) <= tol, "Newton tolerance: " + str(path))
         log = path.with_name("newton_iterations.csv")
         if log.exists():
             records = rows(log)
@@ -72,8 +80,8 @@ def verify_newton():
                 require(counts[n, "predictor"] == int(step.get("predictor_iterations", 0)), str(path))
             last = {(r["step"], r.get("phase")): r for r in records}
             for r in last.values():
-                require(0 <= float(r["residual_norm"]) <= 1e-10 and
-                        0 <= float(r["correction_norm"]) <= 1e-10, str(log))
+                require(0 <= float(r["residual_norm"]) <= tol and
+                        0 <= float(r["correction_norm"]) <= tol, str(log))
     for case, elements, dt in (("53", 24433, 0.2), ("54", 53613, 0.1)):
         for mode in ("on", "off"):
             d = DATA / ("example" + case) / mode
@@ -104,7 +112,7 @@ def verify_diagnostics(report):
     require("%.2f" % phase["slope"] == "0.46" and "%.4f" % phase["minus_E0_over_M0"] == "0.4605",
             "5.3 phase at the origin")
     require(phase["psi_real"][3] > 0 > phase["psi_real"][4], "5.3 sign change")
-    for case, ratio in (("5.2", "2.54"), ("5.3", "1.89"), ("5.4", "2.23")):
+    for case, ratio in (("5.2", "2.32"), ("5.3", "1.89"), ("5.4", "2.23")):
         require("%.2f" % report["tableA1_ratios"][case]["elapsed_time"] == ratio,
                 "Appendix A time ratio: " + case)
     print("Verified iteration counts, within-step deviations, phase and time ratios.")

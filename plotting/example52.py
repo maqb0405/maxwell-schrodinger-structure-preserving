@@ -89,7 +89,7 @@ def long_time(source, output):
         datasets[branch] = data
     setup_style()
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8))
-    for ax, key, symbol in zip(axes, ("mass", "energy"), ("M", "E")):
+    for ax, key, symbol, low in zip(axes, ("mass", "energy"), ("M", "E"), (-16, -14)):
         data = datasets["on"]
         displayed = np.where(data[key] > 0, data[key], np.nan)
         # All 1001 nodes are retained; only marker placement is spaced out.
@@ -102,6 +102,9 @@ def long_time(source, output):
         ax.set_xlim(0, 100)
         ax.set_xticks(np.arange(0, 101, 20))
         ax.set_yscale("log")
+        ticks = [10.0 ** exponent for exponent in range(low, low + 6)]
+        ax.set_yticks(ticks)
+        ax.set_ylim(ticks[0], ticks[-1])
         ax.grid(True, color="#d0d0d0", linewidth=0.65, alpha=0.65)
     fig.tight_layout()
     save(fig, output, "long_time")

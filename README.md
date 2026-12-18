@@ -1,4 +1,4 @@
-# Maxwell-Schrodinger numerical examples | v1.3.1
+# Maxwell-Schrodinger numerical examples | v1.3.2
 
 Examples 5.1-5.4 and Appendix A of the revised manuscript. Run from this directory.
 
@@ -54,7 +54,7 @@ python run.py 53 --mode on --resume --steps 35
 All examples use spatial degree 1. Each constrained step starts from the previous
 accepted fields, predicts without multipliers, then uses the predicted fields
 and zero multipliers to start the constrained Newton iteration. Only the corrected
-solution advances in time. Residual and correction tolerances are both 1e-10.
+solution advances in time. Both Newton tolerances are 1e-10 (1e-12 for `52-long`).
 Totals include prediction. The "Without" rows are independent runs.
 Table A.1 uses method time for 5.2 and step time including diagnostics and sampling
 for 5.3-5.4. Both modes retain the same sampling schedule for timing. Only the

@@ -78,9 +78,9 @@
   },
   "tableA1_ratios": {
     "5.2": {
-      "iterations": 1.7613285883748517,
-      "elapsed_time": 2.5395465736561347,
-      "mass_drift_reduction": 25053310.04307487
+      "iterations": 1.7379227053140096,
+      "elapsed_time": 2.322686011251841,
+      "mass_drift_reduction": 1990040272.268377
     },
     "5.3": {
       "iterations": 1.6666666666666667,

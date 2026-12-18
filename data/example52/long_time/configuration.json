@@ -1,34 +1,22 @@
 {
   "options": {
-    "case": "52",
-    "study": "compare",
-    "mesh": "pilot",
-    "maxh": 0.125,
-    "order": 1,
-    "k": [
-      2
-    ],
     "T": 100.0,
     "dt": [
       0.1
     ],
-    "tol": 1e-10,
+    "order": 1,
+    "k": [
+      2
+    ],
+    "tol": 1e-12,
     "maxiter": 60,
     "guess": "unconstrained",
+    "threads": 1,
     "bonus_intorder": null,
     "samples": 3,
     "diagnostic_order": 12,
-    "skip_gauss": true,
-    "repeats": 1,
-    "reference_refinement": 4,
-    "reference_dt": null,
-    "reference_check": false,
-    "threads": 1,
-    "snapshot_times": null,
     "snapshot_points": 41,
-    "no_snapshots": true,
-    "output": "runs/example52/long_time",
-    "paper_example": "52"
+    "snapshot_times": null
   },
   "mesh": {
     "maxh": 0.125,
@@ -38,27 +26,24 @@
     "physical_data": "Unchanged functions imported from run_example52.py",
     "mesh_profile": "pilot"
   },
-  "mesh_wall_seconds": 0.005288400000000082,
-  "python": "3.7.9 (tags/v3.7.9:13c94747c7, Aug 17 2020, 18:58:18) [MSC v.1900 64 bit (AMD64)]",
-  "platform": "Windows-10-10.0.26100-SP0",
-  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
   "ngsolve": "6.2.2403",
   "numpy": "1.21.6",
+  "python": "3.7.9 (tags/v3.7.9:13c94747c7, Aug 17 2020, 18:58:18) [MSC v.1900 64 bit (AMD64)]",
   "thread_environment": {
     "OMP_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1",
     "OPENBLAS_NUM_THREADS": "1"
   },
+  "mesh_sha256": "11aa4f271f709d76cbd862cb29980bb9fcee39911a12b4e9bd8a8c394bdc8f14",
   "source_sha256": {
+    "Numerical_Tests/field_diagnostics.py": "3ff629a4340f0bc68dd33b5097034bccdbb67003f8138144ecc5fe4a3c9e674b",
+    "Numerical_Tests/field_io.py": "bd84d6d4761c972cc393cb176df7beca7d4992c08d63ae16219010f9dd0723e9",
     "Numerical_Tests/ms_solver_conservative.py": "173f446cf23b2de32f8240aaefa7e587049752d91f1a50d6430da2abede02a6f",
-    "Numerical_Tests/ms_solver_conservative_periodic_fixed.py": "d9c58aa6d253f2437f208c8b2678435be5394c80297eb596aa7890d300a16d29",
     "Numerical_Tests/newton_iteration.py": "9a5d50064d182b79d11e662e10ccfbebeaf561d7d2ee43e765135e038ac370fb",
     "Numerical_Tests/ngsolve37_compat.py": "7113e304a58c417cf835ff0e742084b41e2a98f2a9c4a39ab24f6e93049ea40d",
-    "Numerical_Tests/revision_diagnostics.py": "dbae6676184e392937d0e254a034c71a39cab84f5cee1e2d60781149d51961f4",
-    "Numerical_Tests/run_example51_self.py": "50f2f7eb7223600cf6360e853a21cc68ffd810725f586b2a3af39cc90d8b993d",
-    "Numerical_Tests/run_example52.py": "b8fe200a55818608689da5003ce1ef3ba9b739315b75a02032273d7d1ccdba00",
-    "Numerical_Tests/run_revision_tests.py": "c38d0acb890de99128e82ac0819a286b9d2f38e39d03558fe30ec9eb214a77bc",
-    "Numerical_Tests/run_sine_initial_self.py": "7ab2064875fda68e5c7fbdda276135e5a5f458b3ec16736a55d06bc05d460639",
+    "Numerical_Tests/run_example51.py": "d9ecde81dc32a36b3ae09d7d93f20f688b78adda4f0a231965d47bb7791725af",
+    "Numerical_Tests/run_example52.py": "1ae29ad5de78f5f9112aefc4d6a17a4131edfa18c25ffbf65ef0cd1a7b2c1e63",
+    "Numerical_Tests/time_steps.py": "26789a3af1467d5dc18eec9d35476b6dccd49838f2d7e25ac5e3667338081159",
     "Packages/gauss_quadrature/__init__.py": "526a5a1276d1c738b028660ac6ff597f517a6a48acff1b594cab18c91add02dd",
     "Packages/gauss_quadrature/gauss_legendre.py": "27363e11eb97844c72d58185c1700c5106b4b34888387133f83fd55ca19188dc"
   }
